@@ -23,13 +23,14 @@ namespace Kervansaray
         public class Room
         {
             public int i, s; public float zc; public bool unlocked, dirty, hkLock; public Guest reserved; public float prog;
-            public GameObject furn, mess, locked, blanket; public Box2 bed;
+            public GameObject furn, mess, locked, blanket, deluxe; public Box2 bed; public bool lux;
             public Vector3 Center => V(s * 5.4f, zc);
         }
         public static readonly int[] RoomS = { -1, 1, -1, 1, -1, 1 };
         public static readonly float[] RoomZ = { -2.6f, -2.6f, -7.5f, -7.5f, -12.4f, -12.4f };
         readonly List<Room> rooms = new List<Room>();
-        GameObject teaStation, balStation, hkCart;
+        GameObject teaStation, balStation, hkCart, kahGo, hamGo, kilGo;
+        public static readonly Vector2[] Tables = { new Vector2(-10.2f, 17.2f), new Vector2(-6.6f, 17.2f), new Vector2(-10.2f, 20.8f), new Vector2(-6.6f, 20.8f) };
         readonly List<Transform> skyBalloons = new List<Transform>();
         readonly List<Transform> launches = new List<Transform>();
 
@@ -208,8 +209,7 @@ namespace Kervansaray
                 tries++;
                 float a = Random.Range(0, Mathf.PI * 2), r = Random.Range(17f, 95f);
                 var p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r + 2f);
-                if (Mathf.Abs(p.x) < 13f && p.z > -22f && p.z < 19f) continue;
-                if (p.z < -12f && Mathf.Abs(p.x) < 22f) continue; // keep the entrance view open
+                if (Mathf.Abs(p.x) < 25f && p.z > -34f && p.z < 19f) continue; // the inn and its yard
                 float s = r < 35f ? Random.Range(2.4f, 3.6f) : Random.Range(3.4f, 6.5f);
                 Art.FairyChimney(world, p, s, n);
                 if (Random.value < 0.4f) Art.FairyChimney(world, p + new Vector3(Random.Range(-3f, 3f), 0, Random.Range(-3f, 3f)), s * Random.Range(0.55f, 0.8f), n + 100);
@@ -217,11 +217,12 @@ namespace Kervansaray
             }
             for (int i = 0; i < 24; i++)
             {
-                var p = new Vector3(Random.Range(-34f, 34f), 0, Random.Range(-30f, 34f));
-                if (Mathf.Abs(p.x) < 12f && p.z > -20f && p.z < 18f) continue;
+                var p = new Vector3(Random.Range(-40f, 40f), 0, Random.Range(-44f, 34f));
+                if (Mathf.Abs(p.x) < 25f && p.z > -34f && p.z < 19f) continue;
                 if (i % 3 == 0) Art.Nature("namaqualand_boulder_02", world, p, Random.Range(1.2f, 2.4f), Random.Range(0, 360f));
                 else Art.Nature(i % 2 == 0 ? "shrub_01" : "shrub_02", world, p, Random.Range(0.9f, 1.6f), Random.Range(0, 360f));
             }
+            BuildOutside();
             // Erciyes, far behind
             var erc = new GameObject("erciyes").transform; erc.SetParent(world, false); erc.position = new Vector3(-70, 0, 210);
             Art.Cone(erc, Vector3.zero, 70f, 58f, Art.Tint("Flat", new Color(0.55f, 0.45f, 0.42f)), 40, 20f);
@@ -260,6 +261,18 @@ namespace Kervansaray
             Plant(f, V(s * 2.65f, zc + 1.85f), false);
             Art.Box(f, V(s * 4.6f, zc + 2.0f, 0.23f), new Vector3(0.8f, 0.45f, 0.45f), Art.M("Planks"));
             Art.Cyl(f, V(s * 4.6f, zc + 2.0f, 0.45f), 0.13f, 0.1f, 0.14f, Art.Tint("Flat", new Color(0.17f, 0.43f, 0.56f)), 12);
+            // deluxe: carved canopy bed, a fireplace niche and a brass tray table
+            r.deluxe = new GameObject("lux"); r.deluxe.transform.SetParent(f, false);
+            var lx = r.deluxe.transform;
+            foreach (var px in new[] { 6.35f, 8.75f }) foreach (var pz in new[] { -0.8f, 0.8f }) Art.Box(lx, V(s * px, zc + pz, 1.1f), new Vector3(0.12f, 2.2f, 0.12f), Art.M("Wood"));
+            Art.Box(lx, V(s * 7.55f, zc, 2.2f), new Vector3(2.6f, 0.08f, 1.8f), Art.M("ClothRed"));
+            Art.Box(lx, V(s * 7.55f, zc, 2.27f), new Vector3(2.7f, 0.08f, 1.9f), Art.M("Gold"));
+            Art.Box(lx, V(s * 8.9f, zc - 1.75f, 0.6f), new Vector3(0.4f, 1.2f, 0.9f), Art.M("WallCap"));
+            Art.Box(lx, V(s * 8.75f, zc - 1.75f, 0.35f), new Vector3(0.2f, 0.5f, 0.55f), Art.Tint("Flat", new Color(0.1f, 0.06f, 0.04f)));
+            Fx.Fire(lx, V(s * 8.68f, zc - 1.75f, 0.2f));
+            Art.Cyl(lx, V(s * 3.4f, zc + 0.2f, 0), 0.05f, 0.05f, 0.45f, Art.M("Wood"), 8);
+            Art.Cyl(lx, V(s * 3.4f, zc + 0.2f, 0.45f), 0.45f, 0.45f, 0.04f, Art.M("Brass"), 20);
+            r.deluxe.SetActive(false);
             // the mess a guest leaves behind
             r.mess = new GameObject("daginik"); r.mess.transform.SetParent(f, false);
             for (int k = 0; k < 5; k++) { var b = Art.Ball(r.mess.transform, V(s * Random.Range(6.6f, 8f), zc + Random.Range(-0.6f, 0.6f), 0.74f), 0.26f, Art.M("Linen")); b.transform.localScale = new Vector3(1, 0.45f, 0.8f); }
@@ -274,6 +287,68 @@ namespace Kervansaray
             for (int k = 0; k < 3; k++) Art.Nature("wooden_crate_01", r.locked.transform, V(s * Random.Range(3.2f, 8f), zc + Random.Range(-1.6f, 1.6f)), Random.Range(0.6f, 0.9f), Random.Range(0, 360f));
             r.bed = new Box2 { x0 = s > 0 ? 6.25f : -8.95f, x1 = s > 0 ? 8.95f : -6.25f, z0 = -(zc + 0.85f), z1 = -(zc - 0.85f), id = "bed" + i };
             return r;
+        }
+
+        // Outside the gate: breakfast terrace, hamam and a kilim stall in the stone yard.
+        void BuildOutside()
+        {
+            Art.Part(world, MeshGen.Quad(36f, 18f, 3f), Art.M("Court"), V(0, 19f, 0.002f), default, false);
+            Art.Part(world, MeshGen.Quad(4.6f, 12f, 3f), Art.M("Court"), V(0, 34f, 0.002f), default, false);
+            // low yard wall around the outer court
+            Wall(-18.2f, 10f, -18.2f, 28f, 0.55f); Wall(18.2f, 10f, 18.2f, 28f, 0.55f);
+            Wall(-18.2f, 28f, -2.3f, 28f, 0.55f); Wall(2.3f, 28f, 18.2f, 28f, 0.55f);
+            Wall(-18.2f, 10f, -9.5f, 10f, 0.55f); Wall(9.5f, 10f, 18.2f, 10f, 0.55f);
+            for (int i = 0; i < 6; i++) Lantern(world, V(i < 3 ? -18.2f : 18.2f, 13f + (i % 3) * 6f, 0.7f), 0.9f);
+            Plant(world, V(-2.9f, 27.4f), true); Plant(world, V(2.9f, 27.4f), true);
+
+            // breakfast terrace: wooden deck, kitchen counter, four tables with cushions
+            kahGo = new GameObject("kahvalti"); kahGo.transform.SetParent(world, false); var k = kahGo.transform;
+            Art.Part(k, MeshGen.Quad(9f, 10f, 2f), Art.M("Planks"), V(-8.4f, 18.6f, 0.02f), default, false);
+            Art.Box(k, V(-12.2f, 13.9f, 0.48f), new Vector3(3.2f, 0.95f, 1.0f), Art.M("Wood"));
+            Art.Box(k, V(-12.2f, 13.9f, 0.98f), new Vector3(3.3f, 0.07f, 1.1f), Art.M("Marble"));
+            for (int i = 0; i < 4; i++)
+            {
+                var pl = new GameObject("tabak").transform; pl.SetParent(k, false); pl.position = V(-13.3f + i * 0.7f, 13.9f, 1.02f);
+                Art.Cyl(pl, Vector3.zero, 0.22f, 0.2f, 0.03f, Art.M("Marble"), 18);
+                Art.Ball(pl, new Vector3(-0.08f, 0.05f, 0.05f), 0.05f, Art.Tint("Flat", new Color(0.85f, 0.15f, 0.1f)));
+                Art.Ball(pl, new Vector3(0.08f, 0.05f, 0.05f), 0.045f, Art.Tint("Flat", new Color(0.35f, 0.62f, 0.25f)));
+                Art.Box(pl, new Vector3(0, 0.05f, -0.07f), new Vector3(0.14f, 0.05f, 0.09f), Art.Tint("Flat", new Color(0.98f, 0.96f, 0.86f)));
+            }
+            Art.Cyl(k, V(-13.6f, 13.9f, 1.02f), 0.16f, 0.14f, 0.3f, Art.M("Copper"), 14);
+            Col(-13.85f, -10.55f, 13.4f, 14.4f, "kah");
+            foreach (var t in Tables)
+            {
+                Art.Cyl(k, V(t.x, t.y), 0.08f, 0.08f, 0.7f, Art.M("Wood"), 8);
+                Art.Cyl(k, V(t.x, t.y, 0.7f), 0.7f, 0.7f, 0.06f, Art.M("Wood"), 22);
+                Art.Cyl(k, V(t.x, t.y, 0.76f), 0.62f, 0.62f, 0.01f, Art.M("Linen"), 22);
+                Art.Box(k, V(t.x + 1.05f, t.y, 0.18f), new Vector3(0.6f, 0.35f, 0.6f), Art.M("ClothRed"));
+                Col(t.x - 0.7f, t.x + 0.7f, t.y - 0.7f, t.y + 0.7f, "kah");
+            }
+            for (int i = 0; i < 3; i++) Lantern(k, V(-12.5f + i * 3.6f, 22.9f, 0), 1.2f);
+
+            // hamam: stone bath house with domes and steam
+            hamGo = new GameObject("hamam"); hamGo.transform.SetParent(world, false); var h = hamGo.transform;
+            Art.Box(h, V(10.5f, 19.5f, 1.3f), new Vector3(8f, 2.6f, 8f), Art.M("Wall"), default, 1.6f);
+            Art.Box(h, V(10.5f, 19.5f, 2.65f), new Vector3(8.2f, 0.12f, 8.2f), Art.M("WallCap"));
+            var dome = new[] { new Vector2(0.001f, 0), new Vector2(2.4f, 0), new Vector2(2.3f, 0.6f), new Vector2(1.95f, 1.3f), new Vector2(1.35f, 1.85f), new Vector2(0.6f, 2.15f), new Vector2(0.001f, 2.2f) };
+            Art.Part(h, Art.Cached("kubbe", () => MeshGen.Lathe(dome, 28, 1.2f)), Art.M("Marble"), V(10.5f, 19.5f, 2.7f));
+            var small = Art.Part(h, Art.Cached("kubbe", () => MeshGen.Lathe(dome, 28, 1.2f)), Art.M("Marble"), V(7.6f, 22.6f, 2.7f)); small.transform.localScale = Vector3.one * 0.45f;
+            var small2 = Art.Part(h, Art.Cached("kubbe", () => MeshGen.Lathe(dome, 28, 1.2f)), Art.M("Marble"), V(13.4f, 22.6f, 2.7f)); small2.transform.localScale = Vector3.one * 0.45f;
+            Art.Cyl(h, V(10.5f, 19.5f, 4.9f), 0.06f, 0.02f, 0.5f, Art.M("Gold"), 8);
+            for (int i = 0; i < 5; i++) Art.Ball(h, V(9.3f + i * 0.6f, 19.5f, 4.2f), 0.08f, Art.M("Glass"));
+            Art.Box(h, V(10.5f, 15.45f, 1.0f), new Vector3(1.4f, 2.0f, 0.12f), Art.Tint("Flat", new Color(0.3f, 0.18f, 0.1f)));
+            Art.Cyl(h, V(10.5f, 15.45f, 2.0f), 0.7f, 0.7f, 0.14f, Art.M("WallCap"), 18, 1f, new Vector3(90, 0, 0));
+            Fx.Smoke(h, V(10.5f, 19.5f, 4.9f)); Fx.Smoke(h, V(7.6f, 22.6f, 3.7f)); Fx.Smoke(h, V(13.4f, 22.6f, 3.7f));
+            Col(6.5f, 14.5f, 15.5f, 23.5f, "ham");
+
+            // kilim stall under a striped awning
+            kilGo = new GameObject("kilimci"); kilGo.transform.SetParent(world, false); var kl = kilGo.transform;
+            Art.Box(kl, V(-5.2f, 11.9f, 0.45f), new Vector3(2.8f, 0.9f, 1.0f), Art.M("Wood"));
+            for (int i = 0; i < 4; i++) Art.Cyl(kl, V(-6.3f + i * 0.72f, 11.9f, 1.05f), 0.2f, 0.2f, 0.9f, Art.M("Kilim" + i), 14, 1f, new Vector3(90, 0, 0));
+            foreach (var x in new[] { -6.6f, -3.8f }) Art.Box(kl, V(x, 11.3f, 1.1f), new Vector3(0.1f, 2.2f, 0.1f), Art.M("Wood"));
+            Art.Box(kl, V(-5.2f, 11.3f, 2.25f), new Vector3(3.2f, 0.08f, 1.5f), Art.M("ClothTq"), new Vector3(-12, 0, 0));
+            Art.Box(kl, V(-5.2f, 11.25f, 1.5f), new Vector3(2.4f, 1.0f, 0.04f), Art.M("Kilim5"));
+            Col(-6.6f, -3.8f, 11.3f, 12.4f, "kil");
         }
 
         void Launch()

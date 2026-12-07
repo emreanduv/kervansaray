@@ -12,15 +12,15 @@ namespace Kervansaray
     {
         public int v = 1; public string mode = "free";
         public float money, xp; public int served, carry;
-        public float[] paid = new float[9];
-        public int upSpeed, upCap, upPrice; public bool done;
-        public float pileDesk, pileBal;
+        public float[] paid = new float[18];
+        public int upSpeed, upCap, upPrice, carryKind; public bool done;
+        public float pileDesk, pileBal, pileKah, pileHam, pileKil;
     }
 
     public class Guest
     {
         public Unit u; public string state = "queue"; public readonly List<Vector3> path = new List<Vector3>();
-        public Game.Room room; public float wait, stay, t, teaAt = -1, speed = 2.6f, bubT = -1; public bool tea, teaDone;
+        public Game.Room room; public float wait, stay, t, teaAt = -1, speed = 2.6f, bubT = -1; public bool tea, teaDone; public readonly List<string> stops = new List<string>(); public int table = -1;
         public GameObject bub, suitcase; public string bubType;
     }
 
@@ -43,20 +43,23 @@ namespace Kervansaray
         string state = "lang"; SaveData S; bool camInit; Vector3 camPos;
 
         // ---------- unlocks ----------
-        static readonly string[] UId = { "r1", "tea", "r2", "hk", "r3", "bal", "r4", "rec", "r5" };
-        static readonly int[] UCost = { 6000, 9000, 14000, 20000, 26000, 34000, 42000, 52000, 64000 };
-        static readonly Vector2[] UPos = { new Vector2(5.4f, -2.6f), new Vector2(-7.0f, 2.6f), new Vector2(-5.4f, -7.5f), new Vector2(-6.2f, 7.7f), new Vector2(5.4f, -7.5f), new Vector2(6.8f, 2.6f), new Vector2(-5.4f, -12.4f), new Vector2(-3.6f, 0.9f), new Vector2(5.4f, -12.4f) };
+        static readonly string[] UId = { "r1", "tea", "r2", "hk", "r3", "bal", "r4", "rec", "r5", "kah", "d0", "ham", "d1", "kil", "d2", "d3", "d4", "d5" };
+        const int BaseUnlocks = 9;
+        static readonly int[] UCost = { 6000, 9000, 14000, 20000, 26000, 34000, 42000, 52000, 64000, 80000, 60000, 95000, 70000, 110000, 80000, 90000, 100000, 110000 };
+        static readonly Vector2[] UPos = { new Vector2(5.4f, -2.6f), new Vector2(-7.0f, 2.6f), new Vector2(-5.4f, -7.5f), new Vector2(-6.2f, 7.7f), new Vector2(5.4f, -7.5f), new Vector2(6.8f, 2.6f), new Vector2(-5.4f, -12.4f), new Vector2(-3.6f, 0.9f), new Vector2(5.4f, -12.4f),
+            new Vector2(-8.4f, 18.8f), new Vector2(-5.4f, -2.6f), new Vector2(10.5f, 13.6f), new Vector2(5.4f, -2.6f), new Vector2(-5.2f, 14.2f), new Vector2(-5.4f, -7.5f), new Vector2(5.4f, -7.5f), new Vector2(-5.4f, -12.4f), new Vector2(5.4f, -12.4f) };
         bool Open(string id) { int i = System.Array.IndexOf(UId, id); return S != null && i >= 0 && S.paid[i] >= UCost[i]; }
         static string ULabel(int i)
         {
             string id = UId[i];
             if (id[0] == 'r' && id != "rec") return L("Oda ", "Room ") + (int.Parse(id.Substring(1)) + 1);
-            switch (id) { case "tea": return L("Çay Ocağı", "Tea Corner"); case "hk": return L("Kat Görevlisi", "Housekeeper"); case "bal": return L("Balon Turu Masası", "Balloon Tour Desk"); case "rec": return L("Resepsiyonist", "Receptionist"); }
+            if (id[0] == 'd') return L("Oda ", "Room ") + (int.Parse(id.Substring(1)) + 1) + L(" Suit", " Suite");
+            switch (id) { case "tea": return L("Çay Ocağı", "Tea Corner"); case "hk": return L("Kat Görevlisi", "Housekeeper"); case "bal": return L("Balon Turu Masası", "Balloon Tour Desk"); case "rec": return L("Resepsiyonist", "Receptionist"); case "kah": return L("Kahvaltı Terası", "Breakfast Terrace"); case "ham": return L("Hamam", "Turkish Bath"); case "kil": return L("Kilim Dükkânı", "Kilim Shop"); }
             return id;
         }
 
         // ---------- economy (2026 Cappadocia prices) ----------
-        const float RoomBase = 4800, TeaTip = 250, BalCom = 1440; const int GoalGuests = 60;
+        const float RoomBase = 4800, TeaTip = 250, BalCom = 1440, KahPrice = 750, HamPrice = 1200, KilPrice = 900; const int GoalGuests = 60;
         static readonly int[] UpMax = { 5, 5, 8 }; static readonly float[] UpBase = { 3000, 2500, 7000 }, UpMul = { 1.85f, 1.75f, 1.7f };
         int UpLv(int k) => k == 0 ? S.upSpeed : k == 1 ? S.upCap : S.upPrice;
         float UpCost(int k) => Mathf.Round(UpBase[k] * Mathf.Pow(UpMul[k], UpLv(k)) / 100f) * 100f;
@@ -70,7 +73,8 @@ namespace Kervansaray
         readonly List<Guest> guests = new List<Guest>(), queue = new List<Guest>();
         float spawnT, checkProg, teaT, payFx, saveT;
         class Pile { public Vector3 pos; public float amount; public GameObject root; public readonly List<GameObject> bills = new List<GameObject>(); }
-        Pile pileDesk, pileBal;
+        Pile pileDesk, pileBal, pileKah, pileHam, pileKil; Pile[] AllPiles => new[] { pileDesk, pileBal, pileKah, pileHam, pileKil };
+        readonly List<GameObject> trayPlates = new List<GameObject>(); readonly Guest[] tableGuest = new Guest[4];
         class PadV { public int i; public GameObject go; public Transform fill; public Text label, cost; public int last = -1; }
         readonly List<PadV> pads = new List<PadV>();
         class Fly { public GameObject go; public Vector3 a; public Transform to; public float t; }
@@ -78,10 +82,10 @@ namespace Kervansaray
         class Pop { public Transform t; public float k; }
         readonly List<Pop> pops = new List<Pop>();
         string hkState = "idle"; Room hkTarget; readonly List<Vector3> hkPath = new List<Vector3>(); float hkT;
-        GameObject deskZone, teaZone;
+        GameObject deskZone, teaZone, kahZone;
 
         // ---------- input ----------
-        bool joyOn; int joyId = -99; Vector2 joyO, joyD;
+        bool joyOn; int joyId = -99; Vector2 joyO, joyD; float zoom = 0.82f, pinch0;
 
         void Start()
         {
@@ -138,12 +142,22 @@ namespace Kervansaray
             tray = new GameObject("tepsi").transform; tray.SetParent(player.transform, false); tray.localPosition = new Vector3(0, 1.05f, 0.42f);
             Art.Cyl(tray, Vector3.zero, 0.34f, 0.34f, 0.03f, Art.M("Brass"), 24);
             for (int k = 0; k < 7; k++) { float a = k * Mathf.PI * 2f / 7f; trayGlasses.Add(TeaGlass(tray, k == 0 ? new Vector3(0, 0.03f, 0) : new Vector3(Mathf.Cos(a) * 0.2f, 0.03f, Mathf.Sin(a) * 0.2f), 1.2f)); }
+            for (int k = 0; k < 7; k++)
+            {
+                var pl = new GameObject("tabak"); pl.transform.SetParent(tray, false); pl.transform.localPosition = new Vector3(0, 0.03f + k * 0.045f, 0);
+                Art.Cyl(pl.transform, Vector3.zero, 0.2f, 0.18f, 0.03f, Art.M("Marble"), 16);
+                Art.Ball(pl.transform, new Vector3(-0.07f, 0.04f, 0.04f), 0.045f, Art.Tint("Flat", new Color(0.85f, 0.15f, 0.1f)));
+                Art.Ball(pl.transform, new Vector3(0.07f, 0.04f, 0.03f), 0.04f, Art.Tint("Flat", new Color(0.35f, 0.62f, 0.25f)));
+                trayPlates.Add(pl);
+            }
             tray.gameObject.SetActive(false);
             recU = SpawnUnit("resepsiyon", V(-1.25f, 1.15f), 0.97f); recU.yaw = 180f;
             hkU = SpawnUnit("katgorevlisi", V(-7f, 7.8f), 0.97f); hkU.yaw = 180f;
             pileDesk = MakePile(V(3.05f, 1.1f)); pileBal = MakePile(V(7.05f, 0.85f));
+            pileKah = MakePile(V(-9.2f, 13.4f)); pileHam = MakePile(V(13.0f, 14.6f)); pileKil = MakePile(V(-7.4f, 13.2f));
             deskZone = Zone(V(0, 1.15f), 1.7f, new Color(0.25f, 0.85f, 0.55f, 0.35f));
             teaZone = Zone(V(-7.3f, 2.6f), 1.5f, new Color(0.95f, 0.7f, 0.25f, 0.4f));
+            kahZone = Zone(V(-12.2f, 15.1f), 1.6f, new Color(0.95f, 0.7f, 0.25f, 0.4f));
             Zone(V(3.05f, 1.1f), 1.6f, new Color(0.5f, 0.8f, 0.65f, 0.3f));
             for (int i = 0; i < UId.Length; i++) pads.Add(MakePad(i));
         }
@@ -188,7 +202,9 @@ namespace Kervansaray
             foreach (var g in guests) { if (g.bub != null) Destroy(g.bub); Destroy(g.u.gameObject); }
             guests.Clear(); queue.Clear(); checkProg = 0;
             foreach (var r in rooms) { r.reserved = null; r.dirty = false; r.prog = 0; r.hkLock = false; }
-            pileDesk.amount = S.pileDesk; pileBal.amount = S.pileBal; PileVis(pileDesk); PileVis(pileBal);
+            pileDesk.amount = S.pileDesk; pileBal.amount = S.pileBal; pileKah.amount = S.pileKah; pileHam.amount = S.pileHam; pileKil.amount = S.pileKil;
+            foreach (var pl in AllPiles) PileVis(pl);
+            for (int i = 0; i < tableGuest.Length; i++) tableGuest[i] = null;
             Apply(-1);
             player.transform.position = V(0, 1.2f); player.yaw = 0;
             hkU.transform.position = V(-7f, 7.8f); hkState = "idle"; hkPath.Clear(); hkTarget = null;
@@ -203,15 +219,18 @@ namespace Kervansaray
                 r.unlocked = r.i == 0 || Open("r" + r.i);
                 r.furn.SetActive(r.unlocked); r.locked.SetActive(!r.unlocked);
                 r.mess.SetActive(r.unlocked && r.dirty); r.blanket.SetActive(!r.dirty);
+                r.lux = r.unlocked && Open("d" + r.i); r.deluxe.SetActive(r.lux);
             }
-            teaStation.SetActive(Open("tea")); teaZone.SetActive(Open("tea"));
+            teaStation.SetActive(Open("tea")); teaZone.SetActive(Open("tea")); kahZone.SetActive(Open("kah"));
             balStation.SetActive(Open("bal")); pileBal.root.SetActive(Open("bal"));
+            kahGo.SetActive(Open("kah")); pileKah.root.SetActive(Open("kah")); hamGo.SetActive(Open("ham")); pileHam.root.SetActive(Open("ham")); kilGo.SetActive(Open("kil")); pileKil.root.SetActive(Open("kil"));
             hkCart.SetActive(Open("hk")); hkU.gameObject.SetActive(Open("hk")); recU.gameObject.SetActive(Open("rec"));
-            foreach (var w in walls) { if (w.id == "tea") w.off = !Open("tea"); if (w.id == "bal") w.off = !Open("bal"); }
+            foreach (var w in walls) if (w.id == "tea" || w.id == "bal" || w.id == "kah" || w.id == "ham" || w.id == "kil") w.off = !Open(w.id);
             if (anim >= 0)
             {
                 string id = UId[anim];
-                Transform t = id == "tea" ? teaStation.transform : id == "bal" ? balStation.transform : id == "hk" ? hkCart.transform : id == "rec" ? recU.transform : rooms[int.Parse(id.Substring(1))].furn.transform;
+                Transform t = id == "tea" ? teaStation.transform : id == "bal" ? balStation.transform : id == "hk" ? hkCart.transform : id == "rec" ? recU.transform
+                    : id == "kah" ? kahGo.transform : id == "ham" ? hamGo.transform : id == "kil" ? kilGo.transform : id[0] == 'd' ? rooms[int.Parse(id.Substring(1))].deluxe.transform : rooms[int.Parse(id.Substring(1))].furn.transform;
                 t.localScale = Vector3.one * 0.02f; pops.Add(new Pop { t = t, k = 0 });
             }
         }
@@ -245,7 +264,7 @@ namespace Kervansaray
         void SaveGame()
         {
             if (S == null || state == "lang" || state == "menu") return;
-            S.pileDesk = pileDesk.amount; S.pileBal = pileBal.amount;
+            S.pileDesk = pileDesk.amount; S.pileBal = pileBal.amount; S.pileKah = pileKah.amount; S.pileHam = pileHam.amount; S.pileKil = pileKil.amount;
             PlayerPrefs.SetString("ks_" + S.mode, JsonUtility.ToJson(S)); PlayerPrefs.Save();
         }
         void OnApplicationPause(bool p) { if (p) SaveGame(); }
@@ -299,6 +318,15 @@ namespace Kervansaray
 
         void ReadInput()
         {
+            if (Input.touchCount >= 2)
+            {
+                float d = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
+                if (Input.GetTouch(1).phase == TouchPhase.Began || pinch0 <= 0) pinch0 = d;
+                else { zoom = Mathf.Clamp(zoom * pinch0 / Mathf.Max(1f, d), 0.55f, 1.15f); pinch0 = d; }
+                joyOn = false; joyD = Vector2.zero; return;
+            }
+            pinch0 = 0;
+            if (Mathf.Abs(Input.mouseScrollDelta.y) > 0.01f) zoom = Mathf.Clamp(zoom * (1f - Input.mouseScrollDelta.y * 0.08f), 0.55f, 1.15f);
             bool any = false;
             for (int i = 0; i < Input.touchCount; i++)
             {
@@ -347,7 +375,7 @@ namespace Kervansaray
             }
             foreach (var c in walls) One(c);
             foreach (var rm in rooms) if (rm.unlocked) One(rm.bed);
-            p.x = Mathf.Clamp(p.x, -9f, 9f); p.z = Mathf.Clamp(p.z, -9.6f, 14.7f); p.y = 0;
+            p.x = Mathf.Clamp(p.x, HZ(t) > 10.2f ? -17.8f : -9f, HZ(t) > 10.2f ? 17.8f : 9f); p.z = Mathf.Clamp(p.z, -27.6f, 14.7f); p.y = 0;
             t.position = p;
         }
 
@@ -376,11 +404,12 @@ namespace Kervansaray
             Collide(P);
             player.Animate(moving ? PSpeed * mv.magnitude : 0f, dt);
             tray.gameObject.SetActive(S.carry > 0);
-            for (int i = 0; i < trayGlasses.Count; i++) trayGlasses[i].SetActive(i < S.carry);
+            for (int i = 0; i < trayGlasses.Count; i++) trayGlasses[i].SetActive(S.carryKind == 0 && i < S.carry);
+            for (int i = 0; i < trayPlates.Count; i++) trayPlates[i].SetActive(S.carryKind == 1 && i < S.carry);
             ringP = 0; bool working = false;
             if (AtDesk(P) && queue.Count > 0 && queue[0].path.Count == 0 && FreeRoom() != null) ringP = checkProg;
             // collect money
-            foreach (var pl in new[] { pileDesk, pileBal })
+            foreach (var pl in AllPiles)
             {
                 if (!pl.root.activeSelf || pl.amount <= 0) continue;
                 if (Vector3.Distance(Flat(P.position), Flat(pl.pos)) < 0.95f)
@@ -392,10 +421,16 @@ namespace Kervansaray
                 }
             }
             // tea pickup
-            if (Open("tea") && Vector3.Distance(Flat(P.position), V(-7.3f, 2.6f)) < 0.9f && S.carry < Capacity)
+            bool atKitchen = Open("kah") && Vector3.Distance(Flat(P.position), V(-12.2f, 15.1f)) < 0.95f && S.carry < Capacity && (S.carry == 0 || S.carryKind == 1);
+            if (atKitchen)
+            {
+                teaT += dt; ringP = Mathf.Max(ringP, teaT / 0.4f);
+                if (teaT >= 0.4f) { teaT = 0; S.carryKind = 1; S.carry++; Sfx.I.Play("pop", 0.5f); }
+            }
+            else if (Open("tea") && Vector3.Distance(Flat(P.position), V(-7.3f, 2.6f)) < 0.9f && S.carry < Capacity && (S.carry == 0 || S.carryKind == 0))
             {
                 teaT += dt; ringP = Mathf.Max(ringP, teaT / 0.35f);
-                if (teaT >= 0.35f) { teaT = 0; S.carry++; Sfx.I.Play("tea", 0.6f); }
+                if (teaT >= 0.35f) { teaT = 0; S.carryKind = 0; S.carry++; Sfx.I.Play("tea", 0.6f); }
             }
             else teaT = 0;
             // rooms: clean, serve tea
@@ -410,7 +445,7 @@ namespace Kervansaray
                     if (r.prog >= 1) FinishClean(r, true);
                 }
                 var g = r.reserved;
-                if (g != null && g.state == "stay" && g.tea && S.carry > 0)
+                if (g != null && g.state == "stay" && g.tea && S.carry > 0 && S.carryKind == 0)
                 {
                     S.carry--; g.tea = false; g.teaDone = true; SetBubble(g, "happy"); g.bubT = 1.5f;
                     S.money += TeaTip; Floater("+" + Fmt(TeaTip), g.u.transform.position, new Color(1f, 0.88f, 0.45f));
@@ -418,6 +453,15 @@ namespace Kervansaray
                     Fx.Sparks(g.u.transform.position + Vector3.up * 1.2f, new Color(1f, 0.85f, 0.4f), 10, 3f, 0.15f);
                 }
             }
+            // serve breakfast at the terrace
+            if (S.carryKind == 1 && S.carry > 0)
+                foreach (var g in guests)
+                    if (g.state == "kahWait" && Vector3.Distance(Flat(P.position), Flat(g.u.transform.position)) < 1.7f)
+                    {
+                        S.carry--; g.state = "kahEat"; g.t = 0; SetBubble(g, "happy"); g.bubT = 1.5f;
+                        Sfx.I.Play("pop", 0.6f); AddXp(3); Fx.Sparks(g.u.transform.position + Vector3.up * 1.2f, new Color(1f, 0.85f, 0.4f), 8, 3f, 0.15f);
+                        break;
+                    }
             SetBool(player, "Work", working && !moving);
             // pads: pay to unlock
             int shown = 0;
@@ -500,7 +544,7 @@ namespace Kervansaray
             int s = r.s; float zc = r.zc;
             g.path.Clear(); g.path.AddRange(new[] { V(s * 4.4f, 4.2f), V(s * 4.4f, 0.6f), V(s * 1.2f, 0.2f), V(s * 1.2f, zc), V(s * 3f, zc), V(s * 5.9f, zc) });
             g.state = "toRoom"; SetBubble(g, null);
-            float price = RoomPrice; pileDesk.amount += price; PileVis(pileDesk);
+            float price = Mathf.Round(RoomPrice * (r.lux ? 1.6f : 1f) / 50f) * 50f; pileDesk.amount += price; PileVis(pileDesk);
             Sfx.I.Play("bell", 0.6f); Floater("+" + Fmt(price), pileDesk.pos, new Color(0.65f, 1f, 0.8f));
             AddXp(10); S.served++; hint.gameObject.SetActive(false);
         }
@@ -514,16 +558,44 @@ namespace Kervansaray
                 g.u.transform.position = V(s * 5.9f, zc);
                 r.reserved = null; r.dirty = true; r.mess.SetActive(true); r.blanket.SetActive(false);
                 g.path.Clear(); g.path.AddRange(new[] { V(s * 3f, zc), V(s * 1.2f, zc), V(s * 1.2f, 0.2f), V(s * 4.4f, 0.6f), V(s * 4.4f, 6.2f) });
-                if (Open("bal") && Random.value < 0.55f) { g.path.Add(V(6.6f, 5.6f)); g.path.Add(V(7.0f, 4.6f)); g.state = "toBal"; }
-                else { g.path.Add(V(s * 1.6f, 9.6f)); g.path.Add(V(s * 1.6f, 17f)); g.state = "exit"; }
+                g.stops.Clear();
+                if (Open("bal") && Random.value < 0.5f) g.stops.Add("bal");
+                if (Open("kil") && Random.value < 0.4f) g.stops.Add("kil");
+                if (Open("kah") && Random.value < 0.6f) g.stops.Add("kah");
+                if (Open("ham") && Random.value < 0.45f) g.stops.Add("ham");
+                g.state = "walk";
                 SetBubble(g, g.teaDone ? "happy" : null); g.bubT = 2f;
             }
             else
             {
-                g.state = "exit"; g.path.Clear(); g.path.Add(V(1.6f, 9.6f)); g.path.Add(V(1.6f, 17f));
+                g.state = "exit"; g.path.Clear(); g.path.Add(V(1.6f, 9.6f)); g.path.Add(V(1.6f, 36f));
                 SetBubble(g, angry ? "angry" : null); g.bubT = 3f;
             }
         }
+
+        // after checkout: balloon desk, kilim stall, breakfast, hamam, then out through the yard
+        void NextStop(Guest g)
+        {
+            var u = g.u; bool inside = HZ(u.transform) < 10f;
+            while (g.stops.Count > 0)
+            {
+                string st = g.stops[0]; g.stops.RemoveAt(0);
+                if (st == "bal") { g.path.Add(V(6.6f, 5.6f)); g.path.Add(V(7.0f, 4.6f)); g.state = "toBal"; return; }
+                if (inside) { g.path.Add(V(0.9f, 9.0f)); g.path.Add(V(0.9f, 11.2f)); }
+                if (st == "kil") { g.path.Add(V(-4.4f, 13.6f)); g.state = "toKil"; return; }
+                if (st == "ham") { g.path.Add(V(10.5f, 14.8f)); g.state = "toHam"; return; }
+                if (st == "kah")
+                {
+                    int ti = -1; for (int i = 0; i < tableGuest.Length; i++) if (tableGuest[i] == null) { ti = i; break; }
+                    if (ti < 0) continue;
+                    tableGuest[ti] = g; g.table = ti; g.path.Add(V(Tables[ti].x + 0.95f, Tables[ti].y)); g.state = "toKah"; return;
+                }
+            }
+            if (inside) g.path.Add(V(1.6f, 9.6f));
+            g.path.Add(V(1.6f, 27.4f)); g.path.Add(V(1.6f, 36f)); g.state = "exit";
+        }
+
+        void FreeTable(Guest g) { if (g.table >= 0 && tableGuest[g.table] == g) tableGuest[g.table] = null; g.table = -1; }
 
         void UpdateGuests(float dt)
         {
@@ -579,8 +651,30 @@ namespace Kervansaray
                         {
                             pileBal.amount += BalCom; PileVis(pileBal); Floater("+" + Fmt(BalCom), pileBal.pos, new Color(0.65f, 1f, 0.8f));
                             Launch(); AddXp(3); Sfx.I.Play("coin", 0.5f);
-                            g.state = "exit"; g.path.Clear(); g.path.Add(V(3.2f, 9.6f)); g.path.Add(V(2.6f, 17f)); SetBubble(g, "happy"); g.bubT = 2f;
+                            g.path.Clear(); SetBubble(g, "happy"); g.bubT = 2f; NextStop(g);
                         }
+                        break;
+                    case "walk": if (Follow(u, g.path, g.speed, dt)) NextStop(g); else moving = true; break;
+                    case "toKil": if (Follow(u, g.path, g.speed, dt)) { g.state = "kil"; g.t = 0; } else moving = true; break;
+                    case "kil":
+                        u.yaw = Mathf.LerpAngle(u.yaw, 180f, dt * 8f); g.t += dt;
+                        if (g.t > 1.6f) { pileKil.amount += KilPrice; PileVis(pileKil); Floater("+" + Fmt(KilPrice), pileKil.pos, new Color(0.65f, 1f, 0.8f)); Sfx.I.Play("coin", 0.5f); AddXp(2); SetBubble(g, "happy"); g.bubT = 1.5f; NextStop(g); }
+                        break;
+                    case "toKah":
+                        if (Follow(u, g.path, g.speed, dt)) { g.state = "kahWait"; g.wait = 0; SetBubble(g, "plate"); Sfx.I.Play("pop", 0.4f); } else moving = true; break;
+                    case "kahWait":
+                        u.yaw = Mathf.LerpAngle(u.yaw, -90f, dt * 8f); g.wait += dt;
+                        if (S.mode == "career" && g.wait > 40f) { FreeTable(g); SetBubble(g, "angry"); g.bubT = 2f; Sfx.I.Play("sad", 0.4f); NextStop(g); }
+                        break;
+                    case "kahEat":
+                        u.yaw = Mathf.LerpAngle(u.yaw, -90f, dt * 8f); g.t += dt;
+                        if (g.t > 5f) { FreeTable(g); pileKah.amount += KahPrice; PileVis(pileKah); Floater("+" + Fmt(KahPrice), pileKah.pos, new Color(0.65f, 1f, 0.8f)); Sfx.I.Play("coin", 0.5f); AddXp(3); NextStop(g); }
+                        break;
+                    case "toHam":
+                        if (Follow(u, g.path, g.speed, dt)) { g.state = "ham"; g.t = 0; SetBubble(g, null); u.gameObject.SetActive(false); } else moving = true; break;
+                    case "ham":
+                        g.t += dt;
+                        if (g.t > 7f) { u.gameObject.SetActive(true); u.yaw = 0f; pileHam.amount += HamPrice; PileVis(pileHam); Floater("+" + Fmt(HamPrice), pileHam.pos, new Color(0.65f, 1f, 0.8f)); Fx.Dust(u.transform.position, 6, 0.8f, 1.2f); Sfx.I.Play("coin", 0.5f); AddXp(3); SetBubble(g, "happy"); g.bubT = 2f; NextStop(g); }
                         break;
                     case "exit":
                         if (Follow(u, g.path, g.speed, dt)) { if (g.bub != null) Destroy(g.bub); Destroy(u.gameObject); guests.RemoveAt(k); continue; }
@@ -604,7 +698,7 @@ namespace Kervansaray
             var root = new GameObject("balon"); root.transform.SetParent(dyn, false);
             var q = Art.Cached("haloq", () => Billboard.QuadMesh());
             var bg = Art.Part(root.transform, q, Art.M("U_bubble"), Vector3.zero, default, false); bg.transform.localScale = Vector3.one * 0.95f;
-            string icon = type == "key" ? "U_ic_key" : type == "tea" ? "U_ic_tea" : type == "bal" ? "U_ic_bal" : type == "happy" ? "U_ic_happy" : null;
+            string icon = type == "key" ? "U_ic_key" : type == "tea" ? "U_ic_tea" : type == "bal" ? "U_ic_bal" : type == "happy" ? "U_ic_happy" : type == "plate" ? "U_ic_plate" : null;
             if (icon != null) { var ic = Art.Part(root.transform, q, Art.M(icon), new Vector3(0, 0.05f, -0.01f), default, false); ic.transform.localScale = Vector3.one * 0.6f; }
             else
             {
@@ -656,7 +750,7 @@ namespace Kervansaray
         void CheckGoal()
         {
             if (S == null || S.mode != "career" || S.done) return;
-            bool all = true; for (int i = 0; i < UId.Length; i++) if (S.paid[i] < UCost[i]) all = false;
+            bool all = true; for (int i = 0; i < BaseUnlocks; i++) if (S.paid[i] < UCost[i]) all = false;
             if (all && S.served >= GoalGuests) { S.done = true; SaveGame(); OpenPanel("done"); Sfx.I.Play("win", 0.8f); }
         }
 
@@ -664,14 +758,15 @@ namespace Kervansaray
         void UpdateCamera(float dt)
         {
             float aspect = Mathf.Max(0.3f, cam.aspect);
-            float halfW = 9.5f;
+            float halfW = 9.5f * zoom;
             float dist = Mathf.Clamp(halfW / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect), 16f, 60f);
             Vector3 target; float pitch = 54f, yaw = 0f;
             if (state == "lang" || state == "menu") { target = V(0, -2f); yaw = time * 4f + 200f; pitch = 34f; dist = 36f; }
             else
             {
                 var p = player.transform.position;
-                target = new Vector3(Mathf.Clamp(p.x, -2.5f, 2.5f), 0, Mathf.Clamp(p.z, -6f, 11f));
+                float lim = HZ(player.transform) > 10f ? 8f : 2.5f;
+                target = new Vector3(Mathf.Clamp(p.x, -lim, lim), 0, Mathf.Clamp(p.z, -21f, 11f));
             }
             var rot = Quaternion.Euler(pitch, yaw, 0);
             var want = target + rot * Vector3.back * dist;

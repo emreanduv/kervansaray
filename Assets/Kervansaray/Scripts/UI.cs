@@ -12,7 +12,7 @@ namespace Kervansaray
         GameObject langPanel, menuPanel, hudPanel, panelPanel;
         Text coinText, lvlText, goalText, toastText, hint; Image xpFill, ring; RectTransform joyBase, joyKnob, coinIcon, goalBox, toastBox;
         Transform menuTabs, menuBody, panelTabs, panelBody; Text menuSub, panelSub; Button panelBack, panelGo;
-        float toastT, coinPulse; string menuTab = "free", panelTab = "up";
+        float toastT, coinPulse; Button menuBtn; Text upHint; string menuTab = "free", panelTab = "up";
         class Floating { public Text t; public Vector3 w; public float life; }
         readonly List<Floating> floats = new List<Floating>();
 
@@ -153,7 +153,8 @@ namespace Kervansaray
             xpFill = Box(xb.transform, new Vector2(0, 0.5f), Vector2.zero, new Vector2(270, 14), new Color(0.35f, 0.84f, 0.56f), round); xpFill.rectTransform.pivot = new Vector2(0, 0.5f);
             var gb = Box(hudPanel.transform, new Vector2(0, 1), new Vector2(400, -196), new Vector2(740, 60), new Color(1f, 0.97f, 0.92f, 0.92f), round); goalBox = gb.rectTransform;
             goalText = Label(gb.transform, "", 28, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(0.23f, 0.16f, 0.08f), 720, TextAnchor.MiddleCenter, FontStyle.Bold, false);
-            Btn(hudPanel.transform, "II", new Vector2(1, 1), new Vector2(-90, -110), new Vector2(104, 104), Navy2, Color.white, () => OpenPanel("up"), 44);
+            menuBtn = Btn(hudPanel.transform, "II", new Vector2(1, 1), new Vector2(-90, -110), new Vector2(104, 104), Navy2, Color.white, () => OpenPanel("up"), 44);
+            upHint = Label(menuBtn.transform, "", 24, new Vector2(0.5f, 0), new Vector2(0, -26), new Color(1f, 0.85f, 0.4f), 260, TextAnchor.MiddleCenter, FontStyle.Bold);
             var tb = Box(hudPanel.transform, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(760, 120), new Color(1f, 0.93f, 0.72f, 0.96f), round); toastBox = tb.rectTransform;
             toastText = Label(tb.transform, "", 50, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(0.3f, 0.17f, 0.02f), 740, TextAnchor.MiddleCenter, FontStyle.Bold, false);
             tb.gameObject.SetActive(false);
@@ -336,9 +337,14 @@ namespace Kervansaray
             bool career = S.mode == "career"; goalBox.gameObject.SetActive(career);
             if (career)
             {
-                int n = 1; for (int i = 0; i < UId.Length; i++) if (S.paid[i] >= UCost[i]) n++;
+                int n = 1; for (int i = 0; i < BaseUnlocks; i++) if (S.paid[i] >= UCost[i]) n++;
                 goalText.text = S.done ? L("Bölüm tamamlandı", "Chapter complete") : L("Hedef: tüm han (", "Goal: whole inn (") + n + "/10) · " + GoalGuests + L(" misafir (", " guests (") + Mathf.Min(S.served, GoalGuests) + "/" + GoalGuests + ")";
             }
+            // affordable upgrade: the menu button glows and says so
+            bool can = false; for (int k = 0; k < 3; k++) if (UpLv(k) < UpMax[k] && S.money >= UpCost(k)) can = true;
+            upHint.text = can ? L("Geliştir!", "Upgrade!") : "";
+            menuBtn.transform.localScale = Vector3.one * (can ? 1f + Mathf.Sin(time * 6f) * 0.07f : 1f);
+            menuBtn.GetComponent<Image>().color = can ? new Color(0.85f, 0.6f, 0.15f) : Navy2;
             // joystick
             bool js = joyOn && state == "play";
             joyBase.gameObject.SetActive(js); joyKnob.gameObject.SetActive(js);

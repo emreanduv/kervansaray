@@ -284,6 +284,20 @@ namespace Kervansaray.EditorTools
                 if (m > 14 && m < 19 && p.y < 58) return k;
                 return f;
             });
+            // breakfast plate: white plate with tomato, cucumber, cheese, olives and a simit
+            SavePng(Gen + "ic_plate.png", 128, (x, y) =>
+            {
+                var p = new Vector2(x + 0.5f, y + 0.5f); Color n = new Color(0, 0, 0, 0);
+                float d = Vector2.Distance(p, new Vector2(64, 64));
+                if (d > 40) return n;
+                if (d > 37) return new Color(0.75f, 0.78f, 0.82f, 1);
+                if (Vector2.Distance(p, new Vector2(50, 76)) < 9) return new Color(0.85f, 0.15f, 0.1f, 1);
+                if (Vector2.Distance(p, new Vector2(76, 78)) < 8) return new Color(0.35f, 0.62f, 0.25f, 1);
+                if (Mathf.Abs(p.x - 62) < 11 && Mathf.Abs(p.y - 52) < 7) return new Color(0.98f, 0.96f, 0.86f, 1);
+                if (Vector2.Distance(p, new Vector2(80, 54)) < 4 || Vector2.Distance(p, new Vector2(86, 62)) < 4) return new Color(0.12f, 0.1f, 0.1f, 1);
+                float sd = Vector2.Distance(p, new Vector2(42, 50)); if (sd < 10 && sd > 5) return new Color(0.78f, 0.5f, 0.2f, 1);
+                return new Color(0.98f, 0.98f, 0.97f, 1);
+            });
             SavePng(Gen + "bill.png", 128, (x, y) =>
             {
                 Color c = new Color(0.55f, 0.78f, 0.66f, 1);
@@ -399,7 +413,7 @@ namespace Kervansaray.EditorTools
             lamp.EnableKeyword("_EMISSION"); lamp.SetColor("_EmissionColor", new Color(1f, 0.62f, 0.25f) * 2.6f); lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             var bill = MakeMat("Bill", Gen + "bill.png", null, Color.white, 0.2f);
             for (int i = 0; i < Kilims.Length; i++) MakeMat("Kilim" + i, Gen + "kilim" + i + ".jpg", T("fabric_pattern_05_nor.jpg"), Color.white, 0.08f);
-            foreach (var n in new[] { "bubble", "ic_key", "ic_tea", "ic_bal", "ic_happy" })
+            foreach (var n in new[] { "bubble", "ic_key", "ic_tea", "ic_bal", "ic_happy", "ic_plate" })
             {
                 var u = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
                 u.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + n + ".png")); u.SetColor("_BaseColor", Color.white); Transparent(u);
