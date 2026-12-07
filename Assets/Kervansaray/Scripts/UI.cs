@@ -46,7 +46,7 @@ namespace Kervansaray
         Button Btn(Transform p, string s, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color fg, UnityEngine.Events.UnityAction a, int fs = 40)
         {
             var img = Box(p, anchor, pos, size, bg, sq); img.raycastTarget = true;
-            var sh = Box(img.transform, new Vector2(0.5f, 1f), new Vector2(0, -size.y * 0.25f), new Vector2(size.x - 6, size.y * 0.5f), new Color(1, 1, 1, 0.14f), sq);
+            var sh = Box(img.transform, new Vector2(0.5f, 1f), new Vector2(0, -size.y * 0.25f), new Vector2(size.x - 8, size.y * 0.5f - 4), new Color(1, 1, 1, 0.12f), null);
             var b = img.gameObject.AddComponent<Button>(); b.targetGraphic = img; b.onClick.AddListener(() => { Sfx.I.Play("pay", 0.5f, 1.3f); a(); });
             var t = Label(img.transform, s, fs, new Vector2(0.5f, 0.5f), Vector2.zero, fg, size.x - 16, TextAnchor.MiddleCenter, FontStyle.Bold, fg == Color.white);
             return b;
@@ -136,7 +136,7 @@ namespace Kervansaray
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             canvas = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)).GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var sc = canvas.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1080, 1920); sc.matchWidthOrHeight = 0.6f;
+            var sc = canvas.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1080, 1920); sc.matchWidthOrHeight = Screen.width < Screen.height ? 0f : 1f;
 
             // ----- HUD -----
             hudPanel = Panel("HUD", Color.clear);

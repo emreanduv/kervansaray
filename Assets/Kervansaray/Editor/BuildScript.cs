@@ -386,7 +386,7 @@ namespace Kervansaray.EditorTools
             AssetDatabase.CreateAsset(fxa, Res + "Mats/FxAdd.mat");
             MakeMat("Floor", Gen + "floor.jpg", T("sandstone_cracks_nor.jpg"), Color.white, 0.32f);
             MakeMat("Court", Gen + "court.jpg", T("sandstone_cracks_nor.jpg"), Color.white, 0.12f);
-            MakeMat("TuffGround", T("sandstone_cracks_diff.jpg"), T("sandstone_cracks_nor.jpg"), new Color(1.0f, 0.86f, 0.68f), 0.05f);
+            MakeMat("TuffGround", T("sandstone_cracks_diff.jpg"), T("sandstone_cracks_nor.jpg"), new Color(0.9f, 0.82f, 0.72f), 0.05f);
             MakeMat("Wall", T("white_plaster_02_diff.jpg"), T("white_plaster_02_nor.jpg"), new Color(0.98f, 0.86f, 0.68f), 0.08f);
             MakeMat("WallCap", T("sandstone_cracks_diff.jpg"), T("sandstone_cracks_nor.jpg"), new Color(1.05f, 0.95f, 0.82f), 0.1f);
             MakeMat("Marble", null, null, new Color(0.95f, 0.93f, 0.88f), 0.78f);

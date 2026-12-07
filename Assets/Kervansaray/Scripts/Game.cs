@@ -109,12 +109,12 @@ namespace Kervansaray
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.color = new Color(1f, 0.84f, 0.66f); sun.intensity = 1.7f;
             sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.8f; sun.shadowBias = 0.04f; sun.shadowNormalBias = 0.3f;
-            sun.transform.rotation = Quaternion.Euler(42f, 145f, 0f);
+            sun.transform.rotation = Quaternion.Euler(48f, 28f, 0f);
             RenderSettings.sun = sun;
             var sky = Resources.Load<Material>("Mats/Sky"); if (sky != null) RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.78f, 0.74f, 0.8f);
-            RenderSettings.ambientEquatorColor = new Color(0.78f, 0.62f, 0.5f);
+            RenderSettings.ambientSkyColor = new Color(0.9f, 0.86f, 0.9f);
+            RenderSettings.ambientEquatorColor = new Color(0.85f, 0.72f, 0.6f);
             RenderSettings.ambientGroundColor = new Color(0.4f, 0.3f, 0.22f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 70f; RenderSettings.fogEndDistance = 260f;
             RenderSettings.fogColor = new Color(0.93f, 0.78f, 0.64f);
@@ -664,14 +664,14 @@ namespace Kervansaray
         void UpdateCamera(float dt)
         {
             float aspect = Mathf.Max(0.3f, cam.aspect);
-            float halfW = 6.4f;
-            float dist = Mathf.Clamp(halfW / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect), 14f, 30f);
+            float halfW = 8.4f;
+            float dist = Mathf.Clamp(halfW / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect), 16f, 46f);
             Vector3 target; float pitch = 54f, yaw = 0f;
             if (state == "lang" || state == "menu") { target = V(0, -2f); yaw = time * 4f + 200f; pitch = 34f; dist = 36f; }
             else
             {
                 var p = player.transform.position;
-                target = new Vector3(Mathf.Clamp(p.x, -5f, 5f), 0, Mathf.Clamp(p.z, -7.5f, 12f));
+                target = new Vector3(Mathf.Clamp(p.x, -2.5f, 2.5f), 0, Mathf.Clamp(p.z, -6f, 11f));
             }
             var rot = Quaternion.Euler(pitch, yaw, 0);
             var want = target + rot * Vector3.back * dist;
