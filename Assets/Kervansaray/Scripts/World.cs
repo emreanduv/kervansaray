@@ -129,7 +129,7 @@ namespace Kervansaray
             Wall(-9.5f, -15.15f, 9.5f, -15.15f, 2.8f, 0.35f);
             for (int i = -4; i <= 4; i++)
             {
-                var n = Art.Box(world, V(i * 2f, -14.95f, 1.2f), new Vector3(0.9f, 1.4f, 0.06f), Art.Tint("Flat", new Color(0.42f, 0.3f, 0.2f)));
+                Art.Box(world, V(i * 2f, -14.95f, 1.2f), new Vector3(0.9f, 1.4f, 0.06f), Art.Tint("Flat", new Color(0.42f, 0.3f, 0.2f)));
                 Art.Cyl(world, V(i * 2f, -14.95f, 1.9f), 0.45f, 0.45f, 0.06f, Art.Tint("Flat", new Color(0.42f, 0.3f, 0.2f)), 16, 1f, new Vector3(90, 0, 0));
                 if (i % 2 == 0) Lantern(world, V(i * 2f, -14.85f, 2.9f), 1.1f);
             }
