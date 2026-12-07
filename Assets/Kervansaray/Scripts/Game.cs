@@ -171,12 +171,12 @@ namespace Kervansaray
         {
             var p = new PadV { i = i };
             p.go = new GameObject("pad" + i); p.go.transform.SetParent(dyn, false); p.go.transform.position = V(UPos[i].x, UPos[i].y, 0.05f);
-            Art.Part(p.go.transform, Art.Cached("padb", () => MeshGen.Quad(2.0f, 2.0f)), Art.M("Pad"), Vector3.zero, default, false);
-            p.fill = new GameObject("fill").transform; p.fill.SetParent(p.go.transform, false); p.fill.localPosition = new Vector3(0, 0.01f, -0.9f);
-            Art.Part(p.fill, Art.Cached("padf2", () => { var m = MeshGen.Quad(1.8f, 1.8f); var v = m.vertices; for (int k = 0; k < v.Length; k++) v[k].z += 0.9f; m.vertices = v; m.RecalculateBounds(); return m; }), Art.M("PadFill"), Vector3.zero, default, false);
+            Art.Part(p.go.transform, Art.Cached("padb", () => MeshGen.Quad(2.4f, 2.4f)), Art.M("Pad"), Vector3.zero, default, false);
+            p.fill = new GameObject("fill").transform; p.fill.SetParent(p.go.transform, false); p.fill.localPosition = new Vector3(0, 0.01f, -1.1f);
+            Art.Part(p.fill, Art.Cached("padf3", () => { var m = MeshGen.Quad(2.2f, 2.2f); var v = m.vertices; for (int k = 0; k < v.Length; k++) v[k].z += 1.1f; m.vertices = v; m.RecalculateBounds(); return m; }), Art.M("PadFill"), Vector3.zero, default, false);
             p.fill.localScale = new Vector3(1, 1, 0.001f);
-            p.cost = Art.WorldText(p.go.transform, "", new Vector3(0, 0.03f, -0.1f), Quaternion.Euler(90, 0, 0), 0.62f, new Color(1f, 0.86f, 0.4f), font);
-            p.label = Art.WorldText(p.go.transform, "", new Vector3(0, 0.03f, 0.55f), Quaternion.Euler(90, 0, 0), 0.4f, Color.white, font);
+            p.cost = Art.WorldText(p.go.transform, "", new Vector3(0, 0.03f, -0.15f), Quaternion.Euler(90, 0, 0), 0.9f, new Color(1f, 0.86f, 0.4f), font);
+            p.label = Art.WorldText(p.go.transform, "", new Vector3(0, 0.03f, 0.62f), Quaternion.Euler(90, 0, 0), 0.6f, Color.white, font);
             p.go.SetActive(false);
             return p;
         }
@@ -427,7 +427,7 @@ namespace Kervansaray
                 if (vis) shown++;
                 if (p.go.activeSelf != vis) p.go.SetActive(vis);
                 if (!vis) continue;
-                if (Vector3.Distance(Flat(P.position), Flat(p.go.transform.position)) < 1.0f && S.money >= 1)
+                if (Vector3.Distance(Flat(P.position), Flat(p.go.transform.position)) < 1.2f && S.money >= 1)
                 {
                     float amt = Mathf.Min(S.money, Mathf.Max(UCost[p.i] / 1.4f, 2500f) * dt, UCost[p.i] - S.paid[p.i]);
                     S.money -= amt; S.paid[p.i] += amt;
@@ -664,8 +664,8 @@ namespace Kervansaray
         void UpdateCamera(float dt)
         {
             float aspect = Mathf.Max(0.3f, cam.aspect);
-            float halfW = 8.4f;
-            float dist = Mathf.Clamp(halfW / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect), 16f, 46f);
+            float halfW = 9.5f;
+            float dist = Mathf.Clamp(halfW / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect), 16f, 60f);
             Vector3 target; float pitch = 54f, yaw = 0f;
             if (state == "lang" || state == "menu") { target = V(0, -2f); yaw = time * 4f + 200f; pitch = 34f; dist = 36f; }
             else
