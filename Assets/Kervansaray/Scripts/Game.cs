@@ -267,7 +267,7 @@ namespace Kervansaray
             S.pileDesk = pileDesk.amount; S.pileBal = pileBal.amount; S.pileKah = pileKah.amount; S.pileHam = pileHam.amount; S.pileKil = pileKil.amount;
             PlayerPrefs.SetString("ks_" + S.mode, JsonUtility.ToJson(S)); PlayerPrefs.Save();
         }
-        void OnApplicationPause(bool p) { if (p) SaveGame(); }
+        void OnApplicationPause(bool p) { if (p) { SaveGame(); if (state == "play") OpenPanel("up"); } } // G128: arka planda kendiliğinden mola
         void OnApplicationQuit() { SaveGame(); }
 
         void AddXp(float n)
