@@ -1,0 +1,39 @@
+name: Android (Google Play .aab)
+# Play için uygulama paketi (.aab). Yükleme anahtarı sırları (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS,
+# ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS) varsa imzalı çıkar; yoksa paket Mac'te imzala.sh ile imzalanır.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Sürüm adı (ör. 1.0.0)"
+        default: "1.0.0"
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/Kervansaray/Art/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: Kervansaray.EditorTools.BuildScript.BuildAndroid
+          buildName: Kervansaray
+          androidExportType: androidAppBundle
+          androidKeystoreName: kervansaray.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+          customParameters: -versionName ${{ inputs.version_name }} -buildNumber ${{ github.run_number }} -feedbackMail ${{ vars.FEEDBACK_MAIL }}
+      - uses: actions/upload-artifact@v4
+        with: { name: kervansaray-aab, path: build/Android, retention-days: 14 }

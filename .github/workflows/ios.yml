@@ -1,0 +1,81 @@
+name: iOS (TestFlight)
+# 1) Unity Xcode projesini Linux'ta üretir  2) macOS'ta arşivler, App Store Connect API anahtarıyla imzalar ve TestFlight'a yükler.
+# Ön koşul: App Store Connect'te com.anduv.kervansaray uygulama kaydı (Emre'nin son adımı).
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Sürüm adı (ör. 1.0.0)"
+        default: "1.0.0"
+env:
+  ASC_KEY_ID: DJSHKK6T3P
+  ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
+  APPLE_TEAM_ID: 4UFRQ97N4C
+concurrency:
+  group: ios
+  cancel-in-progress: false
+jobs:
+  xcode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/Kervansaray/Art/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-iOS-
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildMethod: Kervansaray.EditorTools.BuildScript.BuildIOS
+          buildName: Kervansaray
+          customParameters: -versionName ${{ inputs.version_name }} -buildNumber ${{ github.run_number }} -feedbackMail ${{ vars.FEEDBACK_MAIL }}
+      - name: Pack
+        run: sudo chown -R $USER build && cd build/iOS && tar czf $RUNNER_TEMP/xcode.tgz .
+      - uses: actions/upload-artifact@v4
+        with: { name: xcode, path: "${{ runner.temp }}/xcode.tgz", retention-days: 3 }
+  testflight:
+    needs: xcode
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: xcode, path: . }
+      - run: mkdir x && tar xzf xcode.tgz -C x && ls x
+      - name: Xcode seç
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - name: App Store Connect anahtarı
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: mkdir -p ~/private_keys && printf '%s' "$P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Arşivle
+        run: |
+          P=$(find x -maxdepth 3 -name 'Unity-iPhone.xcodeproj' | head -1); cd "$(dirname "$P")"
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/Kervansaray.xcarchive \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
+            archive > $RUNNER_TEMP/arsiv.log 2>&1 || { grep -E 'error:|No profiles|provision' $RUNNER_TEMP/arsiv.log | sort -u | head -15 | while IFS= read -r l; do echo "::error::$l"; done; tail -5 $RUNNER_TEMP/arsiv.log; exit 1; }
+      - name: TestFlight'a yükle
+        run: |
+          cat > $RUNNER_TEMP/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/Kervansaray.xcarchive -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/export \
+            -allowProvisioningUpdates -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
+            > $RUNNER_TEMP/export.log 2>&1 || { grep -iE 'error|fail|No App|not found|provision' $RUNNER_TEMP/export.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          tail -3 $RUNNER_TEMP/export.log

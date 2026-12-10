@@ -694,6 +694,41 @@ namespace Kervansaray.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        static void Finish(UnityEditor.Build.Reporting.BuildReport report)
+        {
+            Debug.Log("KS BUILD RESULT: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        static void StoreSettings()
+        {
+            PlayerSettings.bundleVersion = Arg("-versionName", "1.0.0");
+            PlayerSettings.iOS.buildNumber = Arg("-buildNumber", "1");
+            int.TryParse(Arg("-buildNumber", "1"), out int code); PlayerSettings.Android.bundleVersionCode = Mathf.Max(1, code);
+        }
+
+        // iOS: Xcode project; signing and upload happen on the macOS runner (App Store Connect API key)
+        public static void BuildIOS()
+        {
+            PrepareAll(); StoreSettings();
+            PlayerSettings.iOS.appleDeveloperTeamID = "4UFRQ97N4C";
+            PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.iOS.requiresFullScreen = true;
+            Finish(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = Arg("-customBuildPath", "build/iOS/Kervansaray"), target = BuildTarget.iOS, options = BuildOptions.None }));
+        }
+
+        // Android: Play App Bundle (.aab), ARM64, IL2CPP
+        public static void BuildAndroid()
+        {
+            PrepareAll(); StoreSettings();
+            PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            EditorUserBuildSettings.buildAppBundle = true;
+            Finish(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = Arg("-customBuildPath", "build/Android/Kervansaray.aab"), target = BuildTarget.Android, options = BuildOptions.None }));
+        }
+
         public static void BuildWebGL()
         {
             PrepareAll();
