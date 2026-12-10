@@ -379,7 +379,7 @@ namespace Kervansaray
         void OpenPanel(string tab)
         {
             panelTab = tab; state = "pause"; joyOn = false; joyD = Vector2.zero; eraseTaps = 0;
-            SetBool(player, "Work", false);
+            SetBool(player, "Work", false); if (guideCard != null) guideCard.gameObject.SetActive(false);
             Show(panelPanel); RenderPanel();
         }
         void ClosePanel() { if (panelTab == "done") panelTab = "mola"; state = "play"; Show(hudPanel); Sfx.I.Resume(); }

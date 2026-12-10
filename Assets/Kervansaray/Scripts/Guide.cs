@@ -67,7 +67,7 @@ namespace Kervansaray
                 default: EndGuide(); return;
             }
             if (next) { guideStep++; guideT = 0; Sfx.I.Play("pop", 0.5f); if (guideStep > 4) { EndGuide(); Toast(L("Hanın hayırlı olsun!", "Good luck with your inn!")); } return; }
-            guideCard.gameObject.SetActive(true);
+            guideCard.gameObject.SetActive(true); hint.gameObject.SetActive(false);
             guideText.text = text;
             guideSkip.GetComponentInChildren<Text>().text = L("Rehberi atla", "Skip guide");
             guideArrow.gameObject.SetActive(at.HasValue);

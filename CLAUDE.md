@@ -13,3 +13,10 @@ Emre: "pause düğmesiz, ana sayfaya dön düğmesiz piyasaya çıkmayalım." Bu
 - **Denetim:** telefon ölçüsünde (390×844 ve 844×390) mola düğmesi görünüyor mu; molada 10 sn bekle, hiçbir sayaç ilerlemiyor mu; `document.hidden` taklidi + `visibilitychange` ile mola ekranı açılıyor mu; Ana menü kaydedip dönüyor mu. Cihazda: oyna, bildirime bak, dön.
 - Örnekler: Dönen Sofra `www/index.html` (`mola`, `molaYaz`, `#pau`), Kurt Yolu `src/rehber.js` `mola` + `src/kumanda.js`, Tamga Yolu `src/menuler.js` START → ANA MENÜ.
 
+
+### Durum (10 Aralık 2026)
+- Yerler: Göreme (loc 0) ve Pamukkale (loc 1); dünya `SetLocation` ile yeniden kurulur. Modlar: free, freep, career, career2 (her biri ayrı PlayerPrefs kaydı).
+- Mağaza zorunluları: mola (Esc/P, arka planda kendiliğinden, WebGL'de visibilitychange → `WebHidden`), atlanabilir rehber (`Guide.cs`), Ayarlar (Müzik/Efekt, Dil, Tema, Puan ver, Paylaş, Bize yaz, Rehber, Verilerimi sil iki dokunuş, Sürüm), Tam Sürüm ekranı + geri yükle.
+- `Store` (Contact.cs) şimdilik satın almayı açmaz; StoreKit / Play Billing mağaza derlemesinde bağlanacak. "Bize yaz" adresi derlemede repo değişkeni FEEDBACK_MAIL'den gelir.
+- Mağaza: `ios.yml` (TestFlight), `android.yml` (.aab), `asc-bundle-id.yml` (com.anduv.kervansaray kayıtlı). Metinler `store/magaza-metinleri.md`.
+- Kadın misafir modeli yok: Quaternius Universal Base Characters (CC0) indirilecek.
