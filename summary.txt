@@ -1,0 +1,5 @@
+run=48617918240 result=success sha=1764defde0d08e49d231cc84afa3fbfadc7dc9e3
+901:webgl	Run game-ci/unity-builder@v4	2026-12-10T18:41:09.6233999Z Start importing Packages/com.unity.ai.navigation/ValidationExceptions.json using Guid(203bedb65db239c4aa5d9cf073cd3b73) (TextScriptImporter) -> (artifact id: 'b0adf71f88467c8339d665a36ccdf3e8') in 0.001634336 seconds
+1085:webgl	Run game-ci/unity-builder@v4	2026-12-10T18:41:12.3312836Z [Licensing::Module] Error: Access token is unavailable; failed to update
+1627:webgl	Run game-ci/unity-builder@v4	2026-12-10T18:41:46.6237602Z UnityEngine.Rendering.RenderPipelineGlobalSettingsUtils:TryEnsure<UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings, UnityEngine.Rendering.Universal.UniversalRenderPipeline> (UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings&,string,bool,System.Exception&) (at ./Library/PackageCache/com.unity.render-pipelines.core@f3c7bf275c81/Runtime/RenderPipeline/RenderPipelineGlobalSettingsUtils.cs:126)
+6246:webgl	Run game-ci/unity-builder@v4	2026-12-10T18:42:17.6035729Z KS BUILD RESULT: Succeeded size=35988704
