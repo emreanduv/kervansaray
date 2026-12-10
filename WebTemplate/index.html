@@ -29,7 +29,12 @@ html,body{margin:0;height:100%;background:#2a1c12;overflow:hidden;touch-action:n
     companyName: "Mr. Anduv!", productName: "Kervansaray", productVersion: "0.1",
     devicePixelRatio: Math.min(2, window.devicePixelRatio || 1)
   }, p => { fill.style.width = (p * 100) + '%'; })
-  .then(() => load.remove())
+  .then(u => {
+    load.remove();
+    // G128: leaving the page (notification, call, lock screen, another app) pauses the game; coming back resumes sound
+    document.addEventListener('visibilitychange', () => { try { u.SendMessage('Game', document.hidden ? 'WebHidden' : 'WebVisible', ''); } catch (e) {} });
+    addEventListener('pagehide', () => { try { u.SendMessage('Game', 'WebHidden', ''); } catch (e) {} });
+  })
   .catch(e => { load.textContent = String(e); });
 }
 </script>

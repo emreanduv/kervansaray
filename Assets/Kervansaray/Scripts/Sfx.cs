@@ -91,11 +91,20 @@ namespace Kervansaray
             music = gameObject.AddComponent<AudioSource>(); music.clip = clips["music"]; music.loop = true; music.volume = 0.35f;
         }
 
-        public void StartAmbience() { if (!amb.isPlaying) amb.Play(); if (!music.isPlaying) music.Play(); }
+        // separate switches for music and effects (mola ekranı / Ayarlar)
+        public static bool MusicOn = true, FxOn = true;
+        public void LoadPrefs() { MusicOn = PlayerPrefs.GetInt("ks_music", 1) == 1; FxOn = PlayerPrefs.GetInt("ks_fx", 1) == 1; ApplyPrefs(); }
+        public void SetMusic(bool on) { MusicOn = on; PlayerPrefs.SetInt("ks_music", on ? 1 : 0); ApplyPrefs(); }
+        public void SetFx(bool on) { FxOn = on; PlayerPrefs.SetInt("ks_fx", on ? 1 : 0); ApplyPrefs(); }
+        void ApplyPrefs() { if (music != null) music.mute = !MusicOn; if (amb != null) amb.mute = !FxOn; if (one != null) one.mute = !FxOn; }
+        bool started;
+        public void StartAmbience() { started = true; if (!amb.isPlaying) amb.Play(); if (!music.isPlaying) music.Play(); ApplyPrefs(); }
+        // coming back from a notification/call: music and ambience must keep playing
+        public void Resume() { if (!started) return; AudioListener.pause = false; if (!amb.isPlaying) amb.Play(); if (!music.isPlaying) music.Play(); ApplyPrefs(); }
 
         public void Play(string name, float vol = 1f, float pitch = 1f)
         {
-            if (!clips.TryGetValue(name, out var c)) return;
+            if (!FxOn || !clips.TryGetValue(name, out var c)) return;
             one.pitch = pitch;
             one.PlayOneShot(c, vol);
         }

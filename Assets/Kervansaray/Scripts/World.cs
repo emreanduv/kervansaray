@@ -10,6 +10,11 @@ namespace Kervansaray
     {
         public static Vector3 V(float hx, float hz, float y = 0) => new Vector3(hx, y, -hz);
 
+        // 0 = Göreme (Cappadocia), 1 = Pamukkale (Denizli)
+        int loc = -1;
+        string WallMat => loc == 1 ? "WallWhite" : "Wall";
+        string CapMat => loc == 1 ? "Marble" : "WallCap";
+
         public class Box2 { public float x0, x1, z0, z1; public string id; public bool off; }
         readonly List<Box2> walls = new List<Box2>();
 
@@ -57,8 +62,8 @@ namespace Kervansaray
             float w = Mathf.Abs(hx1 - hx0); if (w < t) w = t;
             float d = Mathf.Abs(hz1 - hz0); if (d < t) d = t;
             var c = V((hx0 + hx1) / 2, (hz0 + hz1) / 2);
-            Art.Box(world, c + Vector3.up * h / 2, new Vector3(w, h, d), Art.M("Wall"), default, 1.6f);
-            Art.Box(world, c + Vector3.up * (h + 0.05f), new Vector3(w + 0.08f, 0.1f, d + 0.08f), Art.M("WallCap"), default, 1.2f);
+            Art.Box(world, c + Vector3.up * h / 2, new Vector3(w, h, d), Art.M(WallMat), default, 1.6f);
+            Art.Box(world, c + Vector3.up * (h + 0.05f), new Vector3(w + 0.08f, 0.1f, d + 0.08f), Art.M(CapMat), default, 1.2f);
             Col((hx0 + hx1) / 2 - w / 2, (hx0 + hx1) / 2 + w / 2, (hz0 + hz1) / 2 - d / 2, (hz0 + hz1) / 2 + d / 2);
         }
 
@@ -113,12 +118,22 @@ namespace Kervansaray
             Art.WorldText(g.transform, b, new Vector3(0, -0.18f, -0.05f), Quaternion.identity, 0.26f, fg, font);
         }
 
-        void BuildWorld()
+        // switch between inns: the whole static world is rebuilt for the chosen place
+        void SetLocation(int l)
         {
+            if (l == loc) return;
+            if (world != null) Destroy(world.gameObject);
+            walls.Clear(); rooms.Clear(); skyBalloons.Clear(); launches.Clear();
+            BuildWorld(l);
+        }
+
+        void BuildWorld(int l)
+        {
+            loc = l;
             world = new GameObject("World").transform;
             Random.InitState(1923);
             // ground: Cappadocian tuff all around, warm stone courtyard, tiled inn floor
-            var ground = Art.Part(world, MeshGen.Quad(520, 520, 7f), Art.M("TuffGround"), new Vector3(0, -0.02f, 0), default, false);
+            var ground = Art.Part(world, MeshGen.Quad(520, 520, 7f), Art.M(loc == 1 ? "Travertine" : "TuffGround"), new Vector3(0, -0.02f, 0), default, false);
             ground.GetComponent<MeshRenderer>().receiveShadows = true;
             Art.Part(world, MeshGen.Quad(19f, 25.6f, 4f), Art.M("Floor"), V(0, -2.6f, 0.003f), default, false);
             Art.Part(world, MeshGen.Quad(4.6f, 9f, 3f), Art.M("Court"), V(0, 14.5f, 0.004f), default, false);
@@ -194,14 +209,28 @@ namespace Kervansaray
             var bt = balStation.transform;
             Art.Box(bt, V(8.5f, 2.6f, 0.48f), new Vector3(1.15f, 0.95f, 2.3f), Art.Tint("Flat", new Color(0.11f, 0.42f, 0.43f)));
             Art.Box(bt, V(8.5f, 2.6f, 0.98f), new Vector3(1.25f, 0.07f, 2.45f), Art.M("Marble"));
-            var mini = Art.Balloon(bt, V(8.5f, 2.1f, 1.1f), "ClothRed", font, null); mini.transform.localScale = Vector3.one * 0.16f;
-            var mini2 = Art.Balloon(bt, V(8.6f, 3.1f, 1.05f), "ClothTq", font, null); mini2.transform.localScale = Vector3.one * 0.12f;
+            if (loc == 1)
+            {
+                var m1 = Paraglider(bt, V(8.5f, 2.1f, 1.5f), "ClothRed"); m1.transform.localScale = Vector3.one * 0.22f;
+                var m2 = Paraglider(bt, V(8.6f, 3.1f, 1.4f), "ClothYel"); m2.transform.localScale = Vector3.one * 0.18f;
+            }
+            else
+            {
+                var mini = Art.Balloon(bt, V(8.5f, 2.1f, 1.1f), "ClothRed", font, null); mini.transform.localScale = Vector3.one * 0.16f;
+                var mini2 = Art.Balloon(bt, V(8.6f, 3.1f, 1.05f), "ClothTq", font, null); mini2.transform.localScale = Vector3.one * 0.12f;
+            }
             Col(7.9f, 9.1f, 1.4f, 3.8f, "bal");
             // housekeeping cart
             hkCart = new GameObject("arabasi"); hkCart.transform.SetParent(world, false);
             Art.Box(hkCart.transform, V(-7.7f, 8.6f, 0.45f), new Vector3(0.9f, 0.7f, 0.6f), Art.M("Iron"));
             for (int k = 0; k < 3; k++) Art.Box(hkCart.transform, V(-7.7f, 8.6f, 0.86f + k * 0.13f), new Vector3(0.7f, 0.12f, 0.45f), Art.M(k == 1 ? "ClothRed" : "Linen"));
 
+            if (loc == 0) BuildCappadocia(); else BuildPamukkale();
+            BuildOutside();
+        }
+
+        void BuildCappadocia()
+        {
             // Cappadocia around the inn
             int n = 0, tries = 0;
             while (n < 46 && tries < 3000)
@@ -222,7 +251,6 @@ namespace Kervansaray
                 if (i % 3 == 0) Art.Nature("namaqualand_boulder_02", world, p, Random.Range(1.2f, 2.4f), Random.Range(0, 360f));
                 else Art.Nature(i % 2 == 0 ? "shrub_01" : "shrub_02", world, p, Random.Range(0.9f, 1.6f), Random.Range(0, 360f));
             }
-            BuildOutside();
             // Erciyes, far behind
             var erc = new GameObject("erciyes").transform; erc.SetParent(world, false); erc.position = new Vector3(-70, 0, 210);
             Art.Cone(erc, Vector3.zero, 70f, 58f, Art.Tint("Flat", new Color(0.55f, 0.45f, 0.42f)), 40, 20f);
@@ -326,9 +354,13 @@ namespace Kervansaray
             }
             for (int i = 0; i < 3; i++) Lantern(k, V(-12.5f + i * 3.6f, 22.9f, 0), 1.2f);
 
-            // hamam: stone bath house with domes and steam
             hamGo = new GameObject("hamam"); hamGo.transform.SetParent(world, false); var h = hamGo.transform;
-            Art.Box(h, V(10.5f, 19.5f, 1.3f), new Vector3(8f, 2.6f, 8f), Art.M("Wall"), default, 1.6f);
+            Col(6.5f, 14.5f, 15.5f, 23.5f, "ham");
+            kilGo = new GameObject("kilimci"); kilGo.transform.SetParent(world, false); var kl = kilGo.transform;
+            Col(-6.6f, -3.8f, 11.3f, 12.4f, "kil");
+            if (loc == 1) { BuildThermalPool(h); BuildTowelShop(kl); return; }
+            // hamam: stone bath house with domes and steam
+            Art.Box(h, V(10.5f, 19.5f, 1.3f), new Vector3(8f, 2.6f, 8f), Art.M(WallMat), default, 1.6f);
             Art.Box(h, V(10.5f, 19.5f, 2.65f), new Vector3(8.2f, 0.12f, 8.2f), Art.M("WallCap"));
             var dome = new[] { new Vector2(0.001f, 0), new Vector2(2.4f, 0), new Vector2(2.3f, 0.6f), new Vector2(1.95f, 1.3f), new Vector2(1.35f, 1.85f), new Vector2(0.6f, 2.15f), new Vector2(0.001f, 2.2f) };
             Art.Part(h, Art.Cached("kubbe", () => MeshGen.Lathe(dome, 28, 1.2f)), Art.M("Marble"), V(10.5f, 19.5f, 2.7f));
@@ -339,29 +371,151 @@ namespace Kervansaray
             Art.Box(h, V(10.5f, 15.45f, 1.0f), new Vector3(1.4f, 2.0f, 0.12f), Art.Tint("Flat", new Color(0.3f, 0.18f, 0.1f)));
             Art.Cyl(h, V(10.5f, 15.45f, 2.0f), 0.7f, 0.7f, 0.14f, Art.M("WallCap"), 18, 1f, new Vector3(90, 0, 0));
             Fx.Smoke(h, V(10.5f, 19.5f, 4.9f)); Fx.Smoke(h, V(7.6f, 22.6f, 3.7f)); Fx.Smoke(h, V(13.4f, 22.6f, 3.7f));
-            Col(6.5f, 14.5f, 15.5f, 23.5f, "ham");
 
             // kilim stall under a striped awning
-            kilGo = new GameObject("kilimci"); kilGo.transform.SetParent(world, false); var kl = kilGo.transform;
             Art.Box(kl, V(-5.2f, 11.9f, 0.45f), new Vector3(2.8f, 0.9f, 1.0f), Art.M("Wood"));
             for (int i = 0; i < 4; i++) Art.Cyl(kl, V(-6.3f + i * 0.72f, 11.9f, 1.05f), 0.2f, 0.2f, 0.9f, Art.M("Kilim" + i), 14, 1f, new Vector3(90, 0, 0));
             foreach (var x in new[] { -6.6f, -3.8f }) Art.Box(kl, V(x, 11.3f, 1.1f), new Vector3(0.1f, 2.2f, 0.1f), Art.M("Wood"));
             Art.Box(kl, V(-5.2f, 11.3f, 2.25f), new Vector3(3.2f, 0.08f, 1.5f), Art.M("ClothTq"), new Vector3(-12, 0, 0));
             Art.Box(kl, V(-5.2f, 11.25f, 1.5f), new Vector3(2.4f, 1.0f, 0.04f), Art.M("Kilim5"));
-            Col(-6.6f, -3.8f, 11.3f, 12.4f, "kil");
         }
 
         void Launch()
         {
             if (launches.Count > 5) return;
+            if (loc == 1)
+            {
+                // a paraglider takes off from the travertine ridge behind the inn and glides down
+                var pg = Paraglider(world, new Vector3(Random.Range(-20f, 20f), 22f, 60f), Random.value < 0.5f ? "ClothRed" : "ClothYel");
+                launches.Add(pg.transform); return;
+            }
             string[] cm = { "ClothRed", "ClothTq", "Cloth" };
             var b = Art.Balloon(world, new Vector3(Random.Range(12f, 15f), 0.5f, Random.Range(-4f, 6f)), cm[Random.Range(0, 3)], font, null);
             b.transform.localScale = Vector3.one * 0.85f;
             launches.Add(b.transform);
         }
 
+        // a paraglider: curved ram-air wing of cells, suspension lines, a pilot in a harness
+        GameObject Paraglider(Transform p, Vector3 pos, string mat)
+        {
+            var g = new GameObject("yamac"); g.transform.SetParent(p, false); g.transform.position = pos;
+            int cells = 9;
+            for (int i = 0; i < cells; i++)
+            {
+                float t = (i - (cells - 1) / 2f) / ((cells - 1) / 2f); // -1..1
+                float ang = t * 38f;
+                var pos2 = new Vector3(Mathf.Sin(ang * Mathf.Deg2Rad) * 3.2f, Mathf.Cos(ang * Mathf.Deg2Rad) * 3.2f - 0.2f, 0);
+                Art.Box(g.transform, pos2, new Vector3(0.78f, 0.16f, 1.5f), Art.M(i % 3 == 1 ? "Cloth" : mat), new Vector3(0, 0, -ang), 1f);
+            }
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var a = new Vector3(s * 1.6f, 2.6f, 0); var b = new Vector3(0, 0.3f, 0);
+                var l = Art.Cyl(g.transform, (a + b) / 2f, 0.012f, 0.012f, (a - b).magnitude, Art.M("Iron"), 4);
+                l.transform.localPosition = b; l.transform.localRotation = Quaternion.FromToRotation(Vector3.up, a - b);
+            }
+            Art.Box(g.transform, new Vector3(0, 0.05f, 0), new Vector3(0.45f, 0.5f, 0.55f), Art.M("ClothBlue"));
+            Art.Ball(g.transform, new Vector3(0, 0.42f, 0.05f), 0.16f, Art.M("ClothRed"));
+            return g;
+        }
+
+        // Pamukkale: white travertine terraces with turquoise pools on the hill behind the inn,
+        // Hierapolis columns on both sides, paragliders above
+        void BuildPamukkale()
+        {
+            var pool = Art.M("Pool"); var trav = Art.M("Travertine");
+            for (int row = 0; row < 8; row++)
+            {
+                float z = 26f + row * 7f, top = 0.9f + row * 1.7f;
+                float x = -70f + Random.Range(0f, 6f);
+                while (x < 70f)
+                {
+                    float w = Random.Range(8f, 14f);
+                    var c = new Vector3(x + w / 2f, top / 2f, z + Random.Range(-1.2f, 1.2f));
+                    Art.Box(world, c, new Vector3(w, top, 7.2f), trav, default, 4f);
+                    // curved lip drips over the edge
+                    Art.Cyl(world, new Vector3(c.x, top - 0.25f, c.z - 3.6f), 0.35f, 0.35f, w * 0.98f, trav, 10, 2f, new Vector3(0, 0, 90));
+                    var wq = Art.Part(world, MeshGen.Quad(w - 0.9f, 6.0f, 3f), pool, new Vector3(c.x, top + 0.02f, c.z + 0.2f), default, false);
+                    x += w + Random.Range(0.3f, 1.2f);
+                }
+            }
+            // Hierapolis: colonnades of the ancient city on both flanks
+            foreach (int side in new[] { -1, 1 })
+                for (int i = 0; i < 9; i++)
+                {
+                    var p = new Vector3(side * (32f + (i % 3) * 7f), 0, -20f + i * 6.5f);
+                    float h = (i % 4 == 2) ? Random.Range(1.4f, 2.8f) : 5.2f;
+                    Art.Box(world, p + Vector3.up * 0.3f, new Vector3(1.4f, 0.6f, 1.4f), Art.M("Marble"));
+                    Art.Cyl(world, p + Vector3.up * 0.6f, 0.45f, 0.4f, h, Art.M("Marble"), 14, 2f);
+                    if (h > 5f) Art.Box(world, p + Vector3.up * (0.6f + h + 0.2f), new Vector3(1.2f, 0.4f, 1.2f), Art.M("Marble"));
+                    if (i % 3 == 0 && h > 5f) Art.Box(world, p + new Vector3(0, 0.6f + h + 0.6f, 3.25f), new Vector3(1.0f, 0.5f, 7.4f), Art.M("Marble"));
+                }
+            for (int i = 0; i < 26; i++)
+            {
+                var p = new Vector3(Random.Range(-55f, 55f), 0, Random.Range(-50f, 22f));
+                if (Mathf.Abs(p.x) < 25f && p.z > -34f && p.z < 19f) continue;
+                if (i % 2 == 0) Art.Part(world, Art.Cached("cypress", () => MeshGen.Conifer(8f, 1.4f, 31)), Art.M("NeedlesDark"), p).transform.localScale = new Vector3(0.5f, Random.Range(0.6f, 0.9f), 0.5f);
+                else Art.Nature("shrub_01", world, p, Random.Range(1f, 1.6f), Random.Range(0, 360f));
+            }
+            // Çökelez ridge on the horizon
+            var ridgeM = Art.Tint("Flat", new Color(0.62f, 0.66f, 0.6f));
+            for (int i = 0; i < 9; i++) { var r = Art.Ball(world, new Vector3(-160f + i * 40f, 0, 230f + Random.Range(-20f, 20f)), 1f, ridgeM); r.transform.localScale = new Vector3(Random.Range(40f, 70f), Random.Range(18f, 34f), 30f); }
+            string[] cm = { "ClothRed", "ClothYel", "ClothBlue", "ClothRed", "ClothTq", "ClothYel" };
+            for (int i = 0; i < 6; i++) skyBalloons.Add(Paraglider(world, new Vector3(0, 30f, 80f), cm[i]).transform);
+        }
+
+        // Cleopatra's pool style: warm turquoise water with fallen column drums, columns and steam
+        void BuildThermalPool(Transform h)
+        {
+            Art.Box(h, V(10.5f, 19.5f, 0.3f), new Vector3(8f, 0.6f, 8f), Art.M("Marble"));
+            Art.Part(h, MeshGen.Quad(7.2f, 7.2f, 3f), Art.M("Pool"), V(10.5f, 19.5f, 0.62f), default, false);
+            for (int i = 0; i < 4; i++)
+            {
+                var d = Art.Cyl(h, V(8.4f + i * 1.3f, 18f + (i % 2) * 2.6f, 0.45f), 0.38f, 0.38f, 1.4f, Art.M("Marble"), 14);
+                d.transform.localRotation = Quaternion.Euler(0, i * 40f, 90);
+            }
+            foreach (var c in new[] { new Vector2(6.8f, 15.8f), new Vector2(14.2f, 15.8f), new Vector2(6.8f, 23.2f), new Vector2(14.2f, 23.2f) })
+            {
+                Art.Cyl(h, V(c.x, c.y, 0.6f), 0.32f, 0.28f, 3.2f, Art.M("Marble"), 14);
+                Art.Box(h, V(c.x, c.y, 3.9f), new Vector3(0.8f, 0.3f, 0.8f), Art.M("Marble"));
+            }
+            Art.Box(h, V(10.5f, 15.8f, 4.2f), new Vector3(7.8f, 0.4f, 0.7f), Art.M("Marble"));
+            Art.Box(h, V(10.5f, 15.3f, 0.5f), new Vector3(1.6f, 1.0f, 0.6f), Art.M("Wood"));
+            Fx.Smoke(h, V(9.5f, 19f, 0.8f)); Fx.Smoke(h, V(12f, 20.5f, 0.8f));
+        }
+
+        // Denizli towels: folded stacks and hung bath towels under a blue awning
+        void BuildTowelShop(Transform kl)
+        {
+            Art.Box(kl, V(-5.2f, 11.9f, 0.45f), new Vector3(2.8f, 0.9f, 1.0f), Art.M("Wood"));
+            string[] m = { "Linen", "ClothBlue", "ClothTq", "ClothYel", "ClothRed" };
+            for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++)
+                Art.Box(kl, V(-6.3f + i * 0.55f, 11.9f, 0.95f + j * 0.12f), new Vector3(0.48f, 0.11f, 0.6f), Art.M(m[(i + j) % m.Length]), default, 0.8f);
+            foreach (var x in new[] { -6.6f, -3.8f }) Art.Box(kl, V(x, 11.3f, 1.1f), new Vector3(0.1f, 2.2f, 0.1f), Art.M("Wood"));
+            Art.Box(kl, V(-5.2f, 11.3f, 2.25f), new Vector3(3.2f, 0.08f, 1.5f), Art.M("ClothBlue"), new Vector3(-12, 0, 0));
+            for (int i = 0; i < 4; i++) Art.Box(kl, V(-6.1f + i * 0.6f, 11.25f, 1.55f), new Vector3(0.5f, 0.9f, 0.03f), Art.M(m[i + 1]));
+        }
+
         void UpdateSky(float dt)
         {
+            if (loc == 1)
+            {
+                // paragliders circle in the thermals over the terraces
+                for (int i = 0; i < skyBalloons.Count; i++)
+                {
+                    var b = skyBalloons[i]; float a = time * 0.12f + i * 1.3f, r = 22f + i * 6f;
+                    var c = new Vector3(Mathf.Sin(i * 2.1f) * 30f, 26f + i * 2.5f + Mathf.Sin(time * 0.3f + i) * 2f, 70f + i * 8f);
+                    var np = c + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r * 0.6f);
+                    var dir = np - b.position; if (dir.sqrMagnitude > 1e-5f) b.rotation = Quaternion.Slerp(b.rotation, Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z)) * Quaternion.Euler(0, 0, 14f), dt * 2f);
+                    b.position = np;
+                }
+                for (int i = launches.Count - 1; i >= 0; i--)
+                {
+                    var b = launches[i]; b.position += new Vector3(Mathf.Sin(time * 0.3f + i) * 1.2f, -0.55f, -4.2f) * dt;
+                    b.rotation = Quaternion.LookRotation(Vector3.back) * Quaternion.Euler(0, 0, Mathf.Sin(time + i) * 10f);
+                    if (b.position.y < 1.5f || b.position.z < -60f) { Destroy(b.gameObject); launches.RemoveAt(i); }
+                }
+                return;
+            }
             foreach (var b in skyBalloons)
             {
                 b.position += new Vector3(0.5f, Mathf.Sin(time * 0.4f + b.position.x) * 0.15f, 0.15f) * dt;

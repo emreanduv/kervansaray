@@ -404,6 +404,13 @@ namespace Kervansaray.EditorTools
             MakeMat("Wall", T("white_plaster_02_diff.jpg"), T("white_plaster_02_nor.jpg"), new Color(0.98f, 0.86f, 0.68f), 0.08f);
             MakeMat("WallCap", T("sandstone_cracks_diff.jpg"), T("sandstone_cracks_nor.jpg"), new Color(1.05f, 0.95f, 0.82f), 0.1f);
             MakeMat("Marble", null, null, new Color(0.95f, 0.93f, 0.88f), 0.78f);
+            // Pamukkale: white travertine, whitewashed walls, turquoise thermal water
+            MakeMat("Travertine", T("sandstone_cracks_diff.jpg"), T("sandstone_cracks_nor.jpg"), new Color(1.12f, 1.1f, 1.06f), 0.35f);
+            MakeMat("WallWhite", T("white_plaster_02_diff.jpg"), T("white_plaster_02_nor.jpg"), new Color(1.02f, 1.0f, 0.97f), 0.1f);
+            var pool = MakeMat("Pool", null, T("sparse_grass_nor.jpg"), new Color(0.35f, 0.85f, 0.88f, 0.78f), 0.97f); Transparent(pool);
+            pool.SetTextureScale("_BumpMap", new Vector2(4, 4));
+            MakeMat("ClothBlue", null, T("fabric_pattern_05_nor.jpg"), new Color(0.12f, 0.32f, 0.7f), 0.2f);
+            MakeMat("ClothYel", null, T("fabric_pattern_05_nor.jpg"), new Color(0.98f, 0.72f, 0.12f), 0.2f);
             MakeMat("Linen", null, T("fabric_pattern_05_nor.jpg"), new Color(0.97f, 0.95f, 0.9f), 0.15f);
             MakeMat("Copper", null, null, new Color(0.85f, 0.45f, 0.25f), 0.7f, 0.85f);
             MakeMat("Brass", null, null, new Color(0.95f, 0.72f, 0.3f), 0.72f, 0.9f);
@@ -646,17 +653,19 @@ namespace Kervansaray.EditorTools
             BuildCharacter("resepsiyon", "Male_Ranger", new Color(0.1f, 0.45f, 0.47f), "Hair_SimpleParted", new Color(0.25f, 0.15f, 0.08f), false, new[] { "Acc_", "Pauldron" }, ctrl);
             BuildCharacter("katgorevlisi", "Male_Peasant", new Color(0.45f, 0.58f, 0.75f), "Hair_Buzzed", dark, false, null, ctrl);
             // guests: travellers from everywhere
-            BuildCharacter("misafir0", "Male_Peasant", new Color(0.85f, 0.55f, 0.3f), "Hair_Long", new Color(0.45f, 0.28f, 0.12f), false, null, ctrl);
-            BuildCharacter("misafir1", "Male_Ranger", new Color(0.3f, 0.5f, 0.32f), "Hair_Buzzed", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
-            BuildCharacter("misafir2", "Male_Peasant", new Color(0.55f, 0.4f, 0.7f), "Hair_SimpleParted", new Color(0.75f, 0.6f, 0.3f), false, null, ctrl);
-            BuildCharacter("misafir3", "Male_Ranger", new Color(0.85f, 0.75f, 0.45f), "Hair_Long", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
-            BuildCharacter("misafir4", "Male_Peasant", new Color(0.25f, 0.42f, 0.7f), "Hair_Buzzed", new Color(0.55f, 0.55f, 0.55f), true, null, ctrl);
-            BuildCharacter("misafir5", "Male_Ranger", new Color(0.8f, 0.35f, 0.45f), "Hair_SimpleParted", new Color(0.3f, 0.18f, 0.08f), false, new[] { "Acc_", "Pauldron" }, ctrl);
+            BuildCharacter("misafir0", "Male_Peasant", new Color(1.0f, 0.55f, 0.2f), "Hair_Long", new Color(0.45f, 0.28f, 0.12f), false, null, ctrl);
+            BuildCharacter("misafir1", "Male_Ranger", new Color(0.25f, 0.7f, 0.35f), "Hair_Buzzed", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
+            BuildCharacter("misafir2", "Male_Peasant", new Color(0.62f, 0.38f, 0.92f), "Hair_SimpleParted", new Color(0.75f, 0.6f, 0.3f), false, null, ctrl);
+            BuildCharacter("misafir3", "Male_Ranger", new Color(1.0f, 0.85f, 0.3f), "Hair_Long", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
+            BuildCharacter("misafir4", "Male_Peasant", new Color(0.2f, 0.55f, 0.95f), "Hair_Buzzed", new Color(0.55f, 0.55f, 0.55f), true, null, ctrl);
+            BuildCharacter("misafir5", "Male_Ranger", new Color(0.95f, 0.3f, 0.5f), "Hair_SimpleParted", new Color(0.3f, 0.18f, 0.08f), false, new[] { "Acc_", "Pauldron" }, ctrl);
         }
 
         // ---------------- scene + build ----------------
         public static void PrepareAll()
         {
+            // feedback address comes from the repo variable FEEDBACK_MAIL at build time; the public repo holds no address
+            Directory.CreateDirectory(Res); File.WriteAllText(Res + "contact.txt", Arg("-feedbackMail", "").Trim());
             Dir("Assets/Scenes");
             Dir(Res); Dir(Res + "Mats"); Dir(Res + "UI"); Dir(Res + "Nature"); Dir(Res + "Chars"); Dir(Gen);
             AssetDatabase.Refresh();

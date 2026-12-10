@@ -49,17 +49,22 @@ namespace Kervansaray
         static readonly Vector2[] UPos = { new Vector2(5.4f, -2.6f), new Vector2(-7.0f, 2.6f), new Vector2(-5.4f, -7.5f), new Vector2(-6.2f, 7.7f), new Vector2(5.4f, -7.5f), new Vector2(6.8f, 2.6f), new Vector2(-5.4f, -12.4f), new Vector2(-3.6f, 0.9f), new Vector2(5.4f, -12.4f),
             new Vector2(-8.4f, 18.8f), new Vector2(-5.4f, -2.6f), new Vector2(10.5f, 13.6f), new Vector2(5.4f, -2.6f), new Vector2(-5.2f, 14.2f), new Vector2(-5.4f, -7.5f), new Vector2(5.4f, -7.5f), new Vector2(-5.4f, -12.4f), new Vector2(5.4f, -12.4f) };
         bool Open(string id) { int i = System.Array.IndexOf(UId, id); return S != null && i >= 0 && S.paid[i] >= UCost[i]; }
-        static string ULabel(int i)
+        string ULabel(int i)
         {
             string id = UId[i];
             if (id[0] == 'r' && id != "rec") return L("Oda ", "Room ") + (int.Parse(id.Substring(1)) + 1);
             if (id[0] == 'd') return L("Oda ", "Room ") + (int.Parse(id.Substring(1)) + 1) + L(" Suit", " Suite");
-            switch (id) { case "tea": return L("Çay Ocağı", "Tea Corner"); case "hk": return L("Kat Görevlisi", "Housekeeper"); case "bal": return L("Balon Turu Masası", "Balloon Tour Desk"); case "rec": return L("Resepsiyonist", "Receptionist"); case "kah": return L("Kahvaltı Terası", "Breakfast Terrace"); case "ham": return L("Hamam", "Turkish Bath"); case "kil": return L("Kilim Dükkânı", "Kilim Shop"); }
+            switch (id) { case "tea": return L("Çay Ocağı", "Tea Corner"); case "hk": return L("Kat Görevlisi", "Housekeeper"); case "bal": return loc == 1 ? L("Yamaç Paraşütü Masası", "Paragliding Desk") : L("Balon Turu Masası", "Balloon Tour Desk"); case "rec": return L("Resepsiyonist", "Receptionist"); case "kah": return L("Kahvaltı Terası", "Breakfast Terrace"); case "ham": return loc == 1 ? L("Termal Havuz", "Thermal Pool") : L("Hamam", "Turkish Bath"); case "kil": return loc == 1 ? L("Havlu Dükkânı", "Towel Shop") : L("Kilim Dükkânı", "Kilim Shop"); }
             return id;
         }
 
         // ---------- economy (2026 Cappadocia prices) ----------
-        const float RoomBase = 4800, TeaTip = 250, BalCom = 1440, KahPrice = 750, HamPrice = 1200, KilPrice = 900; const int GoalGuests = 60;
+        // 2026 prices: Cappadocia cave inn vs. a Pamukkale thermal hotel (paragliding commission, antique-pool entry, Denizli towels)
+        float RoomBase => loc == 1 ? 3900 : 4800; float BalCom => loc == 1 ? 1100 : 1440; float HamPrice => loc == 1 ? 1000 : 1200; float KilPrice => loc == 1 ? 600 : 900;
+        const float TeaTip = 250, KahPrice = 750; const int GoalGuests = 60;
+        static int LocOf(string m) => m == "freep" || m == "career2" ? 1 : 0;
+        static bool IsCareer(string m) => m != null && m.StartsWith("career");
+        static string PlaceName(int l) => l == 1 ? L("Pamukkale, Denizli", "Pamukkale, Denizli") : L("Göreme, Kapadokya", "Göreme, Cappadocia");
         static readonly int[] UpMax = { 5, 5, 8 }; static readonly float[] UpBase = { 3000, 2500, 7000 }, UpMul = { 1.85f, 1.75f, 1.7f };
         int UpLv(int k) => k == 0 ? S.upSpeed : k == 1 ? S.upCap : S.upPrice;
         float UpCost(int k) => Mathf.Round(UpBase[k] * Mathf.Pow(UpMul[k], UpLv(k)) / 100f) * 100f;
@@ -95,10 +100,10 @@ namespace Kervansaray
             BuildCamera();
             gameObject.AddComponent<Sfx>();
             Fx.Init();
-            BuildWorld();
+            SetLocation(0);
             BuildDynamic();
             BuildUI();
-            AudioListener.volume = PlayerPrefs.GetInt("ks_sound", 1);
+            Sfx.I.LoadPrefs();
             ShowState(MenuState());
             Show(langPanel); state = "lang";
         }
@@ -129,7 +134,7 @@ namespace Kervansaray
         Unit SpawnUnit(string look, Vector3 pos, float scale)
         {
             var go = new GameObject(look); go.transform.SetParent(dyn, false); go.transform.position = pos;
-            var u = go.AddComponent<Unit>(); u.Setup(look, scale, false, false); return u;
+            var u = go.AddComponent<Unit>(); u.Setup(look, scale * 1.12f, false, false); return u;
         }
 
         static void SetBool(Unit u, string p, bool v) { if (u != null && u.anim != null && u.anim.runtimeAnimatorController != null) u.anim.SetBool(p, v); }
@@ -240,6 +245,7 @@ namespace Kervansaray
             SaveData s = fresh ? null : Load(m);
             if (s == null) s = new SaveData();
             s.mode = m;
+            SetLocation(LocOf(m));
             ShowState(s);
             spawnT = 1f; state = "play"; Show(hudPanel);
             hint.gameObject.SetActive(S.served == 0); hint.text = L("Ekrana dokun ve sürükle", "Touch and drag to walk");
@@ -256,6 +262,7 @@ namespace Kervansaray
         // the inn behind the menu: the player's free-mode inn, or a lively finished one for first-timers
         SaveData MenuState()
         {
+            SetLocation(0);
             var s = Load("free");
             if (s == null) { s = new SaveData(); for (int i = 0; i < UId.Length; i++) s.paid[i] = UCost[i]; }
             return s;
@@ -267,7 +274,12 @@ namespace Kervansaray
             S.pileDesk = pileDesk.amount; S.pileBal = pileBal.amount; S.pileKah = pileKah.amount; S.pileHam = pileHam.amount; S.pileKil = pileKil.amount;
             PlayerPrefs.SetString("ks_" + S.mode, JsonUtility.ToJson(S)); PlayerPrefs.Save();
         }
-        void OnApplicationPause(bool p) { if (p) { SaveGame(); if (state == "play") OpenPanel("up"); } } // G128: arka planda kendiliğinden mola
+        // G128: going to the background (notification, call, lock screen, another app) pauses the game
+        void OnApplicationPause(bool p) { if (p) AutoPause(); }
+        void OnApplicationFocus(bool f) { if (!f) AutoPause(); else Sfx.I.Resume(); }
+        void AutoPause() { SaveGame(); if (state == "play") OpenPanel("mola"); }
+        public void WebHidden(string _) { AutoPause(); }   // web page: visibilitychange -> hidden
+        public void WebVisible(string _) { Sfx.I.Resume(); }
         void OnApplicationQuit() { SaveGame(); }
 
         void AddXp(float n)
@@ -298,9 +310,12 @@ namespace Kervansaray
                 f.go.transform.position = Vector3.Lerp(f.a, b, f.t) + Vector3.up * Mathf.Sin(f.t * Mathf.PI) * 1.8f;
                 f.go.transform.rotation = Quaternion.Euler(0, time * 720f, 0);
             }
+            if ((Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)) && (state == "play" || state == "pause"))
+            { if (state == "play") OpenPanel("mola"); else ClosePanel(); }
             if (state == "play")
             {
                 ReadInput();
+                UpdateGuide(dt);
                 UpdatePlayer(dt);
                 UpdateGuests(dt);
                 UpdateHK(dt);
@@ -505,7 +520,7 @@ namespace Kervansaray
 
         void FinishClean(Room r, bool byPlayer)
         {
-            r.dirty = false; r.prog = 0; r.mess.SetActive(false); r.blanket.SetActive(true);
+            r.dirty = false; r.prog = 0; r.mess.SetActive(false); r.blanket.SetActive(true); if (byPlayer) cleanedByPlayer = true;
             Fx.Sparks(V(r.s * 7f, r.zc, 1f), new Color(1f, 1f, 0.85f), 16, 3f, 0.2f); Fx.Dust(V(r.s * 6f, r.zc), 8, 1.2f, 1f);
             Sfx.I.Play("clean", 0.6f); AddXp(byPlayer ? 3 : 1);
         }
@@ -616,7 +631,7 @@ namespace Kervansaray
                 else
                 {
                     SetBubble(front, "wait"); checkProg = 0;
-                    if (S.mode == "career") { front.wait += dt; if (front.wait > 32f) { queue.Remove(front); SetQueue(); Leave(front, true); Sfx.I.Play("sad", 0.5f); } }
+                    if (IsCareer(S.mode)) { front.wait += dt; if (front.wait > 32f) { queue.Remove(front); SetQueue(); Leave(front, true); Sfx.I.Play("sad", 0.5f); } }
                 }
             }
             else if (front == null) checkProg = 0;
@@ -664,7 +679,7 @@ namespace Kervansaray
                         if (Follow(u, g.path, g.speed, dt)) { g.state = "kahWait"; g.wait = 0; SetBubble(g, "plate"); Sfx.I.Play("pop", 0.4f); } else moving = true; break;
                     case "kahWait":
                         u.yaw = Mathf.LerpAngle(u.yaw, -90f, dt * 8f); g.wait += dt;
-                        if (S.mode == "career" && g.wait > 40f) { FreeTable(g); SetBubble(g, "angry"); g.bubT = 2f; Sfx.I.Play("sad", 0.4f); NextStop(g); }
+                        if (IsCareer(S.mode) && g.wait > 40f) { FreeTable(g); SetBubble(g, "angry"); g.bubT = 2f; Sfx.I.Play("sad", 0.4f); NextStop(g); }
                         break;
                     case "kahEat":
                         u.yaw = Mathf.LerpAngle(u.yaw, -90f, dt * 8f); g.t += dt;
@@ -749,7 +764,7 @@ namespace Kervansaray
 
         void CheckGoal()
         {
-            if (S == null || S.mode != "career" || S.done) return;
+            if (S == null || !IsCareer(S.mode) || S.done) return;
             bool all = true; for (int i = 0; i < BaseUnlocks; i++) if (S.paid[i] < UCost[i]) all = false;
             if (all && S.served >= GoalGuests) { S.done = true; SaveGame(); OpenPanel("done"); Sfx.I.Play("win", 0.8f); }
         }

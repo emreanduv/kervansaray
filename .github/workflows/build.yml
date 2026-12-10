@@ -38,6 +38,7 @@ jobs:
           targetPlatform: WebGL
           buildMethod: Kervansaray.EditorTools.BuildScript.BuildWebGL
           buildName: Kervansaray
+          customParameters: -feedbackMail ${{ vars.FEEDBACK_MAIL }}
 
       - name: Publish playable build to the webgl branch
         run: |
