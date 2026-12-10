@@ -20,3 +20,5 @@ Emre: "pause düğmesiz, ana sayfaya dön düğmesiz piyasaya çıkmayalım." Bu
 - `Store` (Contact.cs) şimdilik satın almayı açmaz; StoreKit / Play Billing mağaza derlemesinde bağlanacak. "Bize yaz" adresi derlemede repo değişkeni FEEDBACK_MAIL'den gelir.
 - Mağaza: `ios.yml` (TestFlight), `android.yml` (.aab), `asc-bundle-id.yml` (com.anduv.kervansaray kayıtlı). Metinler `store/magaza-metinleri.md`.
 - Kadın misafir modeli yok: Quaternius Universal Base Characters (CC0) indirilecek.
+
+- 10 Ara 2026: Kadın misafirler eklendi (misafir0/2/4/5): Quaternius Universal Base Characters kadın gövdesi + Modular Outfits Female_Peasant/Female_Ranger, Hair_Buns, Eyebrows_Female (CC0). FEEDBACK_MAIL repo değişkeni tanımlı. App Store Connect uygulama kaydı hâlâ Emre'nin girişini bekliyor (Apple girişi iframe içinde, otomatik doldurulamıyor).
