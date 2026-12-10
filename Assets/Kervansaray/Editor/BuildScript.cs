@@ -609,7 +609,9 @@ namespace Kervansaray.EditorTools
 
         static void BuildCharacter(string id, string outfit, Color outfitTint, string hair, Color hairTint, bool beard, string[] skip, AnimatorController ctrl)
         {
-            var baseFbx = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "Characters/Superhero_Male_FullBody.fbx");
+            bool female = outfit.StartsWith("Female_");
+            var baseFbx = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "Characters/" + (female ? "Superhero_Female_FullBody" : "Superhero_Male_FullBody") + ".fbx");
+            if (baseFbx == null) { Debug.LogWarning("KS missing base for " + id); return; }
             var root = (GameObject)UnityEngine.Object.Instantiate(baseFbx);
             root.name = id;
             var anim = root.GetComponent<Animator>();
@@ -628,7 +630,7 @@ namespace Kervansaray.EditorTools
             }
             foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                var trimmed = TrimBody(smr.sharedMesh, 0.855f);
+                var trimmed = TrimBody(smr.sharedMesh, female ? 0.86f : 0.855f);
                 AssetDatabase.CreateAsset(trimmed, Res + "Chars/" + id + "_" + smr.name + "_head.asset");
                 smr.sharedMesh = trimmed;
                 smr.sharedMaterials = smr.sharedMaterials.Select(x => Pick(x == null ? "" : x.name)).ToArray();
@@ -637,7 +639,7 @@ namespace Kervansaray.EditorTools
             AttachPart(root, outfit, Pick, skip);
             if (hair != null) AttachPart(root, hair, Pick, null);
             if (beard) AttachPart(root, "Hair_Beard", Pick, null);
-            AttachPart(root, "Eyebrows_Regular", Pick, null);
+            AttachPart(root, female ? "Eyebrows_Female" : "Eyebrows_Regular", Pick, null);
             PrefabUtility.SaveAsPrefabAsset(root, Res + "Chars/" + id + ".prefab");
             UnityEngine.Object.DestroyImmediate(root);
         }
@@ -653,12 +655,12 @@ namespace Kervansaray.EditorTools
             BuildCharacter("resepsiyon", "Male_Ranger", new Color(0.1f, 0.45f, 0.47f), "Hair_SimpleParted", new Color(0.25f, 0.15f, 0.08f), false, new[] { "Acc_", "Pauldron" }, ctrl);
             BuildCharacter("katgorevlisi", "Male_Peasant", new Color(0.45f, 0.58f, 0.75f), "Hair_Buzzed", dark, false, null, ctrl);
             // guests: travellers from everywhere
-            BuildCharacter("misafir0", "Male_Peasant", new Color(1.0f, 0.55f, 0.2f), "Hair_Long", new Color(0.45f, 0.28f, 0.12f), false, null, ctrl);
+            BuildCharacter("misafir0", "Female_Peasant", new Color(1.0f, 0.55f, 0.2f), "Hair_Long", new Color(0.45f, 0.28f, 0.12f), false, null, ctrl);
             BuildCharacter("misafir1", "Male_Ranger", new Color(0.25f, 0.7f, 0.35f), "Hair_Buzzed", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
-            BuildCharacter("misafir2", "Male_Peasant", new Color(0.62f, 0.38f, 0.92f), "Hair_SimpleParted", new Color(0.75f, 0.6f, 0.3f), false, null, ctrl);
-            BuildCharacter("misafir3", "Male_Ranger", new Color(1.0f, 0.85f, 0.3f), "Hair_Long", dark, true, new[] { "Acc_", "Pauldron" }, ctrl);
-            BuildCharacter("misafir4", "Male_Peasant", new Color(0.2f, 0.55f, 0.95f), "Hair_Buzzed", new Color(0.55f, 0.55f, 0.55f), true, null, ctrl);
-            BuildCharacter("misafir5", "Male_Ranger", new Color(0.95f, 0.3f, 0.5f), "Hair_SimpleParted", new Color(0.3f, 0.18f, 0.08f), false, new[] { "Acc_", "Pauldron" }, ctrl);
+            BuildCharacter("misafir2", "Female_Ranger", new Color(0.62f, 0.38f, 0.92f), "Hair_Buns", new Color(0.62f, 0.3f, 0.14f), false, new[] { "Acc_", "Pauldron", "Hood" }, ctrl);
+            BuildCharacter("misafir3", "Male_Peasant", new Color(1.0f, 0.85f, 0.3f), "Hair_SimpleParted", dark, true, null, ctrl);
+            BuildCharacter("misafir4", "Female_Peasant", new Color(0.2f, 0.62f, 0.95f), "Hair_Buns", dark, false, null, ctrl);
+            BuildCharacter("misafir5", "Female_Ranger", new Color(0.95f, 0.3f, 0.5f), "Hair_Long", new Color(0.75f, 0.6f, 0.3f), false, new[] { "Acc_", "Pauldron", "Hood" }, ctrl);
         }
 
         // ---------------- scene + build ----------------

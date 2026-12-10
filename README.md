@@ -7,5 +7,5 @@ Kapadokya'da bir han/otel işletme oyunu. Unity 6 (6000.0.53f1) projesi; sahne k
 Ortak kurallar: emreanduv/kervan-yolu `CLAUDE.md`.
 
 Kaynaklar (ücretsiz ve açık lisanslı, CC0):
-- Karakterler ve animasyonlar: Quaternius (Universal Animation Library, Modular Character Outfits)
+- Karakterler ve animasyonlar: Quaternius (Universal Animation Library, Universal Base Characters, Modular Character Outfits), CC0
 - Dokular: Poly Haven, ambientCG
