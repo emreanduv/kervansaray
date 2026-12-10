@@ -204,7 +204,7 @@ namespace Kervansaray
 
         // ---------- shared settings (main menu "Ayarlar" tab and the pause screen) ----------
         int eraseTaps; float eraseT;
-        void RenderSettings(Transform body, System.Action redraw)
+        void DrawSettings(Transform body, System.Action redraw)
         {
             float[] w = { 0.55f, 0.45f };
             Row(body, new[] { L("Ayarlar", "Settings"), null }, w, true, 0);
@@ -373,7 +373,7 @@ namespace Kervansaray
                 }
                 Wide(menuBody, L("Tam Sürüm hakkında", "About the Full Version"), Row2, Ink, () => { showFull = true; RenderMenu(); });
             }
-            else RenderSettings(menuBody, RenderMenu);
+            else DrawSettings(menuBody, RenderMenu);
         }
 
         void OpenPanel(string tab)
@@ -450,7 +450,7 @@ namespace Kervansaray
                                        "• Touch and drag: the innkeeper walks that way. Pinch to zoom.\n• Stand behind the desk: the next guest checks in and pays onto the desk.\n• Walk over a cash stack to collect it.\n• When a guest leaves, step into the room: it's clean when the ring fills.\n• Stand on a floor square to spend money there: rooms, tea corner, staff, the yard.\n• Take tea or breakfast onto your tray and bring it to whoever asks.\n• The top-right button pauses the game; upgrades and settings are there."), 32);
                 Wide(panelBody, L("Rehberi baştan göster", "Show the guide again"), Blue, Color.white, () => { PlayerPrefs.SetInt("ks_guide", 0); guideStep = 0; ClosePanel(); });
             }
-            else RenderSettings(panelBody, RenderPanel);
+            else DrawSettings(panelBody, RenderPanel);
         }
 
         void BuyUp(int k)

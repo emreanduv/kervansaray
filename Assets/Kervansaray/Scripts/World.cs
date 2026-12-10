@@ -127,9 +127,9 @@ namespace Kervansaray
             BuildWorld(l);
         }
 
-        void BuildWorld(int l)
+        void BuildWorld(int place)
         {
-            loc = l;
+            loc = place;
             world = new GameObject("World").transform;
             Random.InitState(1923);
             // ground: Cappadocian tuff all around, warm stone courtyard, tiled inn floor
